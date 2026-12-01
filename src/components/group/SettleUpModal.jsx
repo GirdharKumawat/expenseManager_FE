@@ -9,9 +9,9 @@ const SettleUpModal = ({ group, onClose, generateSettleUpTransactions }) => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="settle-up-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black bg-opacity-50 p-0 sm:p-4"
         >
-            <div className="flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+            <div className="flex w-full max-w-2xl max-h-[92vh] sm:max-h-[90vh] flex-col overflow-hidden rounded-t-3xl sm:rounded-xl bg-white shadow-2xl">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-gray-200 p-4 sm:p-6 shrink-0">
                     <div>

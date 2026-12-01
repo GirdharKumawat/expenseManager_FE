@@ -36,15 +36,15 @@ function BottomNavBar() {
     }
 
     return (
-        <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 px-3 transition-all duration-300 animate-slideUp">
+        <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 px-3 pb-[env(safe-area-inset-bottom)] transition-all duration-300 animate-slideUp">
             <nav
                 aria-label="Bottom Navigation"
-                className="pointer-events-auto mx-auto flex max-w-md items-center justify-between rounded-full border border-slate-200 bg-white p-1.5 px-3 shadow-lg sm:px-5"
+                className="pointer-events-auto mx-auto flex max-w-md items-center justify-around rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg sm:rounded-full sm:justify-between sm:px-5"
             >
                 <NavLink
                     to="/"
                     className={({ isActive }) =>
-                        `relative flex flex-col items-center justify-center rounded-full px-3 py-1.5 transition-all duration-200 ${
+                        `relative flex min-w-[64px] flex-col items-center justify-center rounded-xl px-3 py-1.5 transition-all duration-200 sm:rounded-full ${
                             isActive
                                 ? "bg-emerald-50 font-semibold text-emerald-700"
                                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -58,7 +58,7 @@ function BottomNavBar() {
                 <NavLink
                     to="/analysis"
                     className={({ isActive }) =>
-                        `relative flex flex-col items-center justify-center rounded-full px-3 py-1.5 transition-all duration-200 ${
+                        `relative flex min-w-[64px] flex-col items-center justify-center rounded-xl px-3 py-1.5 transition-all duration-200 sm:rounded-full ${
                             isActive
                                 ? "bg-emerald-50 font-semibold text-emerald-700"
                                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -72,7 +72,7 @@ function BottomNavBar() {
                 <NavLink
                     to="/groups"
                     className={({ isActive }) =>
-                        `relative flex flex-col items-center justify-center rounded-full px-3 py-1.5 transition-all duration-200 ${
+                        `relative flex min-w-[64px] flex-col items-center justify-center rounded-xl px-3 py-1.5 transition-all duration-200 sm:rounded-full ${
                             isActive
                                 ? "bg-emerald-50 font-semibold text-emerald-700"
                                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -86,7 +86,7 @@ function BottomNavBar() {
                 <NavLink
                     to="/account"
                     className={({ isActive }) =>
-                        `relative flex flex-col items-center justify-center rounded-full px-3 py-1.5 transition-all duration-200 ${
+                        `relative flex min-w-[64px] flex-col items-center justify-center rounded-xl px-3 py-1.5 transition-all duration-200 sm:rounded-full ${
                             isActive
                                 ? "bg-emerald-50 font-semibold text-emerald-700"
                                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"

@@ -27,19 +27,19 @@ function Groups() {
 
     if (!isGroupOpen) {
         return (
-            <main className="mx-auto min-h-screen max-w-6xl space-y-6 px-4 py-6 pb-28 sm:px-6">
+            <main className="mx-auto min-h-screen max-w-6xl space-y-4 sm:space-y-6 px-3.5 py-4 pb-28 sm:px-6 sm:py-6">
                 {loading === "postGroup" && <Loader />}
 
                 {/* Header section */}
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div>
-                        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                        <h1 className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                             <span>Group Expenses</span>
                             <span className="rounded-full border border-emerald-200 bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
                                 {groups.length} {groups.length === 1 ? "Group" : "Groups"}
                             </span>
                         </h1>
-                        <p className="mt-1 text-sm font-medium text-slate-500">
+                        <p className="mt-0.5 text-xs sm:text-sm font-medium text-slate-500">
                             Split bills, track shared balances, and settle up with friends
                         </p>
                     </div>
@@ -47,7 +47,7 @@ function Groups() {
                     <button
                         type="button"
                         onClick={() => setShowCreateModal(true)}
-                        className="inline-flex items-center justify-center space-x-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-98"
+                        className="inline-flex w-full sm:w-auto items-center justify-center space-x-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-98"
                     >
                         <Plus className="h-4 w-4" />
                         <span>Create Group</span>

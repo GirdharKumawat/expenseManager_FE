@@ -94,22 +94,22 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="statement-modal-title"
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 animate-backdropFade">
+            className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-900/60 animate-backdropFade">
             <div
-                className="relative z-[10000] flex flex-col w-full max-w-2xl max-h-[90vh] rounded-3xl bg-white shadow-2xl border border-slate-100 overflow-hidden animate-modalPop"
+                className="relative z-[10000] flex flex-col w-full max-w-2xl max-h-[92vh] sm:max-h-[90vh] rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl border border-slate-100 overflow-hidden animate-modalPop"
                 onClick={(e) => e.stopPropagation()}>
                 
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white shrink-0">
-                    <div className="flex items-center space-x-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-xs">
+                <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-white shrink-0">
+                    <div className="flex items-center space-x-3 min-w-0">
+                        <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-xs">
                             <FileSpreadsheet className="h-5 w-5" />
                         </div>
-                        <div>
-                            <h2 id="statement-modal-title" className="text-lg sm:text-xl font-extrabold text-slate-900">
+                        <div className="min-w-0">
+                            <h2 id="statement-modal-title" className="truncate text-base sm:text-xl font-extrabold text-slate-900">
                                 Statement Parser &amp; Verification
                             </h2>
-                            <p className="text-xs font-medium text-slate-500">
+                            <p className="truncate text-[11px] sm:text-xs font-medium text-slate-500">
                                 Upload bank/UPI statements to extract and verify transactions
                             </p>
                         </div>
@@ -118,13 +118,13 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                         type="button"
                         aria-label="Close modal"
                         onClick={onClose}
-                        className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer">
+                        className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer shrink-0">
                         <X className="h-5 w-5" />
                     </button>
                 </div>
 
                 {/* Body */}
-                <div className="p-6 overflow-y-auto flex-1 custom-scrollbar space-y-6">
+                <div className="p-4 sm:p-6 overflow-y-auto flex-1 custom-scrollbar space-y-5">
                     {extractedData.length === 0 ? (
                         /* Upload Screen */
                         <div className="space-y-5 text-center">
@@ -456,7 +456,7 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
 
                 {/* Footer Actions */}
                 {extractedData.length > 0 && (
-                    <div className="p-4 sm:px-6 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between shrink-0">
+                    <div className="p-4 sm:px-6 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
                         <button
                             type="button"
                             onClick={() => setExtractedData([])}
@@ -468,16 +468,16 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                             type="button"
                             onClick={handleSaveAll}
                             disabled={isSubmitting || extractedData.length === 0}
-                            className="inline-flex items-center space-x-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 py-2.5 px-6 text-xs sm:text-sm font-extrabold text-white shadow-lg shadow-emerald-500/25 hover:from-emerald-700 hover:to-teal-600 active:scale-98 transition-all disabled:opacity-50 cursor-pointer">
+                            className="inline-flex flex-1 sm:flex-none items-center justify-center space-x-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 py-2.5 px-4 sm:px-6 text-xs sm:text-sm font-extrabold text-white shadow-sm active:scale-98 transition-all disabled:opacity-50 cursor-pointer">
                             {isSubmitting ? (
                                 <>
                                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                                    <span>Saving Transactions...</span>
+                                    <span>Saving...</span>
                                 </>
                             ) : (
                                 <>
                                     <Check className="h-4 w-4 stroke-[3]" />
-                                    <span>Confirm & Save {extractedData.length} Verified Transactions</span>
+                                    <span>Save {extractedData.length} Transactions</span>
                                 </>
                             )}
                         </button>

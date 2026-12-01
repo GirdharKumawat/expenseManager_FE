@@ -86,10 +86,10 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
         }
     }, [expenseData]);
     return (
-        <div role="dialog" aria-modal="true" aria-labelledby="add-group-expense-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-            <div className="w-full max-w-md max-h-[90vh] rounded-2xl bg-white shadow-xl flex flex-col">
-                <div className="flex items-center justify-between p-6 pb-4 border-b border-gray-200">
-                    <h2 id="add-group-expense-title" className="text-xl font-bold text-slate-800">Add Expense</h2>
+        <div role="dialog" aria-modal="true" aria-labelledby="add-group-expense-title" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black bg-opacity-50 p-0 sm:p-4">
+            <div className="w-full max-w-md max-h-[92vh] sm:max-h-[90vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-xl flex flex-col">
+                <div className="flex items-center justify-between px-4 py-3.5 sm:p-6 sm:pb-4 border-b border-gray-200">
+                    <h2 id="add-group-expense-title" className="text-lg sm:text-xl font-bold text-slate-800">Add Expense</h2>
                     <button type="button" aria-label="Close modal" onClick={onClose} className="rounded-full p-2 hover:bg-gray-100">
                         <X className="h-5 w-5" />
                     </button>

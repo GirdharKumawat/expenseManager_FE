@@ -291,19 +291,19 @@ export default function ExpenseAnalysisPage() {
     };
 
     return (
-        <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 pb-28 sm:px-6">
+        <main className="mx-auto max-w-6xl space-y-4 sm:space-y-6 px-3.5 py-4 pb-28 sm:px-6 sm:py-6">
             {/* Header & View Mode Switcher */}
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                    <h1 className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                         <span>Expense &amp; Cashflow Analytics</span>
                     </h1>
-                    <p className="mt-1 text-sm font-medium text-slate-500">
+                    <p className="mt-0.5 text-xs sm:text-sm font-medium text-slate-500">
                         Breakdown of debits, credits, category distribution, and spending over time
                     </p>
                 </div>
 
-                <div className="inline-flex items-center self-start rounded-xl border border-slate-300/60 bg-slate-200/80 p-1 sm:self-auto">
+                <div className="grid grid-cols-2 sm:inline-flex items-center rounded-xl border border-slate-300/60 bg-slate-200/80 p-1 sm:self-auto">
                     <button
                         type="button"
                         onClick={() => setViewMode("monthly")}
@@ -330,14 +330,14 @@ export default function ExpenseAnalysisPage() {
             </header>
 
             {/* Filter Bar */}
-            <section aria-label="Analytics filters" className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <section aria-label="Analytics filters" className="rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3 shadow-xs">
+                <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
                     <div className="relative">
                         <select
                             aria-label="Filter by month"
                             value={monthFilter}
                             onChange={handleMonthFilterChange}
-                            className="block w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-3.5 pr-10 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                            className="block w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2 sm:py-2.5 pl-3 pr-8 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                         >
                             <option value="all">All Months</option>
                             {expensesMonths.map((m) => (
@@ -346,7 +346,7 @@ export default function ExpenseAnalysisPage() {
                                 </option>
                             ))}
                         </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     </div>
 
                     <div className="relative">
@@ -354,7 +354,7 @@ export default function ExpenseAnalysisPage() {
                             aria-label="Filter by category"
                             value={category}
                             onChange={handleCategoryChange}
-                            className="block w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-3.5 pr-10 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                            className="block w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2 sm:py-2.5 pl-3 pr-8 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                         >
                             <option value="all">All Categories</option>
                             {categories.map((cat) => (
@@ -363,7 +363,7 @@ export default function ExpenseAnalysisPage() {
                                 </option>
                             ))}
                         </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     </div>
 
                     <div className="relative">
@@ -371,13 +371,13 @@ export default function ExpenseAnalysisPage() {
                             aria-label="Filter by transaction type"
                             value={transactionType}
                             onChange={(e) => setTransactionType(e.target.value)}
-                            className="block w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-3.5 pr-10 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                            className="block w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2 sm:py-2.5 pl-3 pr-8 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                         >
-                            <option value="all">All Types (Debit &amp; Credit)</option>
-                            <option value="DEBIT">Expenses Only (Debit)</option>
-                            <option value="CREDIT">Income Only (Credit)</option>
+                            <option value="all">All Types</option>
+                            <option value="DEBIT">Expenses (Debit)</option>
+                            <option value="CREDIT">Income (Credit)</option>
                         </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     </div>
 
                     <div className="relative">
@@ -385,69 +385,69 @@ export default function ExpenseAnalysisPage() {
                             aria-label="Filter by payment method"
                             value={paymentType}
                             onChange={handlePaymentTypeChange}
-                            className="block w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-3.5 pr-10 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                            className="block w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2 sm:py-2.5 pl-3 pr-8 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                         >
-                            <option value="all">All Payment Methods</option>
+                            <option value="all">All Methods</option>
                             {paymentModes.map((mode) => (
                                 <option key={mode.value} value={mode.value}>
                                     {mode.label}
                                 </option>
                             ))}
                         </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     </div>
                 </div>
             </section>
 
             {/* KPI Cards */}
-            <section aria-label="Summary metrics" className="space-y-4">
+            <section aria-label="Summary metrics" className="space-y-2.5 sm:space-y-4">
                 {monthFilter !== "all" && (
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-xs">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 truncate">
                                         Opening Balance
                                     </p>
                                     <h2
-                                        className={`mt-1 text-2xl font-extrabold ${
+                                        className={`mt-1 text-base sm:text-2xl font-extrabold truncate ${
                                             openingBalance < 0 ? "text-rose-600" : "text-slate-900"
                                         }`}
                                     >
                                         {summaryLoading && !hasMatchingSummary
-                                            ? "Loading..."
+                                            ? "..."
                                             : formatSignedINR(openingBalance)}
                                     </h2>
-                                    <p className="mt-0.5 text-xs text-slate-500">
-                                        Carried forward before {monthFilter}
+                                    <p className="mt-0.5 text-[10px] sm:text-xs text-slate-500 truncate">
+                                        Before {monthFilter}
                                     </p>
                                 </div>
-                                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-white shadow-sm">
+                                <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-800 text-white shadow-sm">
                                     <Wallet className="h-5 w-5" />
                                 </div>
                             </div>
                         </div>
 
-                        <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-xs">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                        <div className="rounded-2xl border border-blue-200 bg-white p-3.5 sm:p-5 shadow-xs">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-700 truncate">
                                         Closing Balance
                                     </p>
                                     <h2
-                                        className={`mt-1 text-2xl font-extrabold ${
+                                        className={`mt-1 text-base sm:text-2xl font-extrabold truncate ${
                                             closingBalance < 0 ? "text-rose-600" : "text-slate-900"
                                         }`}
                                     >
                                         {summaryLoading && !hasMatchingSummary
-                                            ? "Loading..."
+                                            ? "..."
                                             : formatSignedINR(closingBalance)}
                                     </h2>
-                                    <p className="mt-0.5 text-xs text-slate-500">
-                                        Opening + Monthly Net
+                                    <p className="mt-0.5 text-[10px] sm:text-xs text-slate-500 truncate">
+                                        Opening + Net
                                     </p>
                                 </div>
-                                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                                <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
                                     <Layers className="h-5 w-5" />
                                 </div>
                             </div>
@@ -455,59 +455,61 @@ export default function ExpenseAnalysisPage() {
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-rose-200 bg-white p-5 shadow-xs">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-bold uppercase tracking-wider text-rose-700">
-                                    Total Expenses (Debits)
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-rose-200 bg-white p-3.5 sm:p-5 shadow-xs">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-rose-700 truncate">
+                                    Debits
                                 </p>
-                                <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
+                                <h2 className="mt-1 text-base sm:text-2xl font-extrabold text-slate-900 truncate">
                                     {formatSignedINR(totalExpenses)}
                                 </h2>
                             </div>
-                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-sm">
+                            <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-sm">
                                 <Wallet className="h-5 w-5" />
                             </div>
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                                    Total Income (Credits)
+                    <div className="rounded-2xl border border-emerald-200 bg-white p-3.5 sm:p-5 shadow-xs">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-700 truncate">
+                                    Credits
                                 </p>
-                                <h2 className="mt-1 text-2xl font-extrabold text-emerald-700">
+                                <h2 className="mt-1 text-base sm:text-2xl font-extrabold text-emerald-700 truncate">
                                     {formatSignedINR(totalIncome)}
                                 </h2>
                             </div>
-                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                            <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
                                 <TrendingUp className="h-5 w-5" />
                             </div>
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-xs">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
-                                    {monthFilter !== "all" && !hasSubFilters
-                                        ? "Monthly Net"
-                                        : hasSubFilters
-                                          ? "Filtered Net"
-                                          : "Net Cash Savings"}
-                                </p>
+                    <div className="col-span-2 sm:col-span-1 rounded-2xl border border-blue-200 bg-white p-3.5 sm:p-5 shadow-xs">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex w-full sm:block items-center justify-between gap-2 min-w-0">
+                                <div>
+                                    <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-700">
+                                        {monthFilter !== "all" && !hasSubFilters
+                                            ? "Monthly Net"
+                                            : hasSubFilters
+                                              ? "Filtered Net"
+                                              : "Net Cash Savings"}
+                                    </p>
+                                    <p className="hidden sm:block mt-0.5 text-xs text-slate-500">Credits minus Debits</p>
+                                </div>
                                 <h2
-                                    className={`mt-1 text-2xl font-extrabold ${
+                                    className={`sm:mt-1 text-base sm:text-2xl font-extrabold ${
                                         netSavings >= 0 ? "text-slate-900" : "text-rose-600"
                                     }`}
                                 >
                                     {formatSignedINR(netSavings)}
                                 </h2>
-                                <p className="mt-0.5 text-xs text-slate-500">Credits minus Debits</p>
                             </div>
-                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                            <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
                                 <Layers className="h-5 w-5" />
                             </div>
                         </div>
@@ -516,35 +518,35 @@ export default function ExpenseAnalysisPage() {
             </section>
 
             {/* Charts Grid */}
-            <section aria-label="Charts" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+            <section aria-label="Charts" className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
+                    <h2 className="mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900">
                         <PieChart className="h-4 w-4 text-emerald-600" />
                         <span>Category Breakdown</span>
                     </h2>
-                    <div className="h-72">
+                    <div className="h-64 sm:h-72">
                         <Pie data={pieChartData} options={chartOptions} />
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                    <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
+                    <h2 className="mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900">
                         <BarChart2 className="h-4 w-4 text-emerald-600" />
                         <span>{viewMode === "daily" ? "Daily" : "Monthly"} Expenditure</span>
                     </h2>
-                    <div className="h-72">
+                    <div className="h-64 sm:h-72">
                         <Bar data={barChartData} options={chartOptions} />
                     </div>
                 </div>
             </section>
 
             {/* Full Width Line Chart */}
-            <section aria-label="Spending trajectory chart" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+            <section aria-label="Spending trajectory chart" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
+                <h2 className="mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900">
                     <TrendingUp className="h-4 w-4 text-emerald-600" />
                     <span>Spending Trajectory</span>
                 </h2>
-                <div className="h-72">
+                <div className="h-64 sm:h-72">
                     <Line data={lineChartData} options={chartOptions} />
                 </div>
             </section>
