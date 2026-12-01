@@ -11,8 +11,11 @@ import {
     Banknote,
     Smartphone,
     Landmark,
-    ShieldAlert,
-    Sparkles
+    Briefcase,
+    Laptop,
+    TrendingUp,
+    RotateCcw,
+    Gift
 } from "lucide-react";
 
 const categories = [
@@ -23,8 +26,7 @@ const categories = [
         textColor: "text-emerald-600",
         gradient: "from-emerald-500 to-teal-500",
         badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200/60",
-        glow: "shadow-emerald-500/20",
-        emoji: "🍔"
+        glow: "shadow-emerald-500/20"
     },
     {
         label: "Transport",
@@ -33,8 +35,7 @@ const categories = [
         textColor: "text-sky-600",
         gradient: "from-sky-500 to-blue-500",
         badgeBg: "bg-sky-50 text-sky-700 border-sky-200/60",
-        glow: "shadow-sky-500/20",
-        emoji: "🚗"
+        glow: "shadow-sky-500/20"
     },
     {
         label: "Entertainment",
@@ -43,8 +44,7 @@ const categories = [
         textColor: "text-violet-600",
         gradient: "from-violet-500 to-purple-500",
         badgeBg: "bg-violet-50 text-violet-700 border-violet-200/60",
-        glow: "shadow-violet-500/20",
-        emoji: "🎬"
+        glow: "shadow-violet-500/20"
     },
     {
         label: "Utilities",
@@ -53,8 +53,7 @@ const categories = [
         textColor: "text-amber-600",
         gradient: "from-amber-500 to-yellow-500",
         badgeBg: "bg-amber-50 text-amber-700 border-amber-200/60",
-        glow: "shadow-amber-500/20",
-        emoji: "💡"
+        glow: "shadow-amber-500/20"
     },
     {
         label: "Shopping",
@@ -63,8 +62,7 @@ const categories = [
         textColor: "text-rose-600",
         gradient: "from-rose-500 to-pink-500",
         badgeBg: "bg-rose-50 text-rose-700 border-rose-200/60",
-        glow: "shadow-rose-500/20",
-        emoji: "🛍️"
+        glow: "shadow-rose-500/20"
     },
     {
         label: "Health",
@@ -73,8 +71,7 @@ const categories = [
         textColor: "text-pink-600",
         gradient: "from-pink-500 to-rose-500",
         badgeBg: "bg-pink-50 text-pink-700 border-pink-200/60",
-        glow: "shadow-pink-500/20",
-        emoji: "🩺"
+        glow: "shadow-pink-500/20"
     },
     {
         label: "Rent",
@@ -83,58 +80,52 @@ const categories = [
         textColor: "text-indigo-600",
         gradient: "from-indigo-500 to-blue-600",
         badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200/60",
-        glow: "shadow-indigo-500/20",
-        emoji: "🏠"
+        glow: "shadow-indigo-500/20"
     },
     {
         label: "Salary",
-        icon: Sparkles,
+        icon: Briefcase,
         color: "bg-emerald-100",
         textColor: "text-emerald-700",
         gradient: "from-emerald-600 to-green-500",
         badgeBg: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
-        glow: "shadow-emerald-500/20",
-        emoji: "💼"
+        glow: "shadow-emerald-500/20"
     },
     {
         label: "Freelance",
-        icon: Sparkles,
+        icon: Laptop,
         color: "bg-teal-100",
         textColor: "text-teal-700",
         gradient: "from-teal-500 to-cyan-600",
         badgeBg: "bg-teal-50 text-teal-800 border-teal-200/80",
-        glow: "shadow-teal-500/20",
-        emoji: "💻"
+        glow: "shadow-teal-500/20"
     },
     {
         label: "Investment",
-        icon: Sparkles,
+        icon: TrendingUp,
         color: "bg-blue-100",
         textColor: "text-blue-700",
         gradient: "from-blue-600 to-indigo-600",
         badgeBg: "bg-blue-50 text-blue-800 border-blue-200/80",
-        glow: "shadow-blue-500/20",
-        emoji: "📈"
+        glow: "shadow-blue-500/20"
     },
     {
         label: "Refund",
-        icon: Sparkles,
+        icon: RotateCcw,
         color: "bg-emerald-100",
         textColor: "text-emerald-600",
         gradient: "from-emerald-500 to-teal-500",
         badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200/60",
-        glow: "shadow-emerald-500/20",
-        emoji: "🔄"
+        glow: "shadow-emerald-500/20"
     },
     {
         label: "Gift",
-        icon: Sparkles,
+        icon: Gift,
         color: "bg-purple-100",
         textColor: "text-purple-700",
         gradient: "from-purple-500 to-pink-500",
         badgeBg: "bg-purple-50 text-purple-800 border-purple-200/80",
-        glow: "shadow-purple-500/20",
-        emoji: "🎁"
+        glow: "shadow-purple-500/20"
     },
     {
         label: "Other",
@@ -143,8 +134,7 @@ const categories = [
         textColor: "text-slate-600",
         gradient: "from-slate-500 to-slate-700",
         badgeBg: "bg-slate-100 text-slate-700 border-slate-200/60",
-        glow: "shadow-slate-500/20",
-        emoji: "📦"
+        glow: "shadow-slate-500/20"
     }
 ];
 

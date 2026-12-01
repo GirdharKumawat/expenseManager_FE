@@ -12,11 +12,11 @@ function AddMemberModal({ onClose, group }) {
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+        <div role="dialog" aria-modal="true" aria-labelledby="add-member-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
             <div className="m-4 w-full max-w-md rounded-2xl bg-white p-6">
                 <div className="mb-4 flex items-center justify-between">
-                    <h2 className="text-xl font-bold text-slate-800">Add Group Member</h2>
-                    <button onClick={onClose} className="rounded-full p-2 hover:bg-gray-100">
+                    <h2 id="add-member-title" className="text-xl font-bold text-slate-800">Add Group Member</h2>
+                    <button type="button" aria-label="Close modal" onClick={onClose} className="rounded-full p-2 hover:bg-gray-100">
                         <X className="h-5 w-5" />
                     </button>
                 </div>

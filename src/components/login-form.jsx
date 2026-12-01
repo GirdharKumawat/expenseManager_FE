@@ -34,7 +34,7 @@ export function LoginForm({ className, ...props }) {
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             {loading && <Loader />}
 
-            <Card className="rounded-3xl border border-slate-200/90 bg-white/90 shadow-xl backdrop-blur-md overflow-hidden">
+            <Card className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
                 <CardHeader className="text-center pb-2">
                     <CardTitle className="text-2xl font-extrabold text-slate-900">Welcome Back</CardTitle>
                     <CardDescription className="text-xs font-medium text-slate-500">

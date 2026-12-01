@@ -1,17 +1,27 @@
-import { ArrowLeft, Shield, FileText, AlertTriangle } from "lucide-react";
+import { ArrowLeft, FileText, AlertTriangle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const TermsAndConditions = () => {
     const navigate = useNavigate();
 
+    const handleBack = () => {
+        if (window.history.length > 1) {
+            navigate(-1);
+        } else {
+            navigate("/");
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
-            <div className="bg-white shadow-sm">
+            <header className="bg-white shadow-sm">
                 <div className="mx-auto max-w-4xl px-4 py-4">
                     <div className="flex items-center space-x-3">
                         <button
-                            onClick={() => navigate('/')}
+                            type="button"
+                            aria-label="Go back"
+                            onClick={handleBack}
                             className="rounded-full bg-emerald-600 p-2 transition-colors hover:bg-emerald-700"
                         >
                             <ArrowLeft className="h-5 w-5 text-white" />
@@ -22,11 +32,11 @@ const TermsAndConditions = () => {
                         </div>
                     </div>
                 </div>
-            </div>
+            </header>
 
             {/* Content */}
-            <div className="mx-auto max-w-4xl px-4 py-8">
-                <div className="rounded-xl bg-white p-6 shadow-sm">
+            <main className="mx-auto max-w-4xl px-4 py-8">
+                <article className="rounded-xl bg-white p-6 shadow-sm">
                     <div className="mb-6">
                         <p className="text-sm text-gray-600">
                             Last updated: {new Date().toLocaleDateString()}
@@ -118,8 +128,8 @@ const TermsAndConditions = () => {
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
+                </article>
+            </main>
         </div>
     );
 };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, Plus, TrendingDown, TrendingUp, Calculator, Trash2, Users, Receipt, History } from "lucide-react";
 import AddExpenseModal from "./AddExpenseModal";
 import AddMember from "./AddMemberModal";
@@ -27,31 +27,19 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
         shares: []
     });
 
-    useEffect(() => {}, [group]);
-
     const { postGroupExpense, deleteGroup } = useGroup();
 
     const calculateMemberPayments = () => {
-        return group.membersList.map(member => {
+        return group.membersList.map((member) => {
             const memberName = member.name || member;
             return {
                 id: member.id || memberName,
                 name: memberName,
                 paid: member.totalPaid || 0,
                 share: member.totalShare || 0,
-                balance: member.balance || 0,
+                balance: member.balance || 0
             };
         });
-    };
-
-    const calculateSettleUp = () => {
-        return {
-            settlements: group.settlements || [],
-            summary: {
-                totalGroupExpense: group.totalExpense || 0,
-                totalMembers: group.membersList.length,
-            }
-        };
     };
 
     const generateSettleUpTransactions = () => {
@@ -74,14 +62,16 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
     };
 
     return (
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 pb-28 space-y-6 min-h-screen">
+        <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6 pb-28 space-y-6 min-h-screen">
             {/* Top Navigation & Action Header */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 sm:p-6 shadow-xs backdrop-blur-md space-y-4">
+            <header className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                         <button
+                            type="button"
                             onClick={onBack}
                             className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-emerald-600 hover:text-white transition-colors"
+                            aria-label="Go back to groups"
                             title="Go back to groups">
                             <ArrowLeft className="h-5 w-5" />
                         </button>
@@ -97,40 +87,45 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                 {/* Quick Action Buttons */}
                 <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
                     <button
+                        type="button"
                         onClick={() => setShowAddMemberModal(true)}
                         className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition-all">
                         <Plus className="h-4 w-4" />
                         <span>Add Member</span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setShowAddExpenseModal(true)}
-                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-emerald-500/20 hover:from-emerald-700 hover:to-teal-600 transition-all">
+                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition-all">
                         <Plus className="h-4 w-4" />
                         <span>Add Expense</span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setShowSettleUpModal(true)}
-                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-all">
+                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-all">
                         <Calculator className="h-4 w-4" />
                         <span>Settle Up</span>
                     </button>
                     <button
+                        type="button"
                         onClick={handleDeleteGroup}
-                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-rose-50 border border-rose-200/80 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-all ml-auto">
+                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-all sm:ml-auto">
                         <Trash2 className="h-4 w-4" />
                         <span>Delete</span>
                     </button>
                 </div>
-            </div>
+            </header>
 
             {loading === "postMember" && <Loader />}
 
             {/* Balance Overview Card */}
-            <div
+            <section
+                aria-label="Your group balance"
                 className={`rounded-2xl p-5 shadow-xs transition-all ${
                     group.userBalance >= 0
-                        ? "border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50/40 text-emerald-900"
-                        : "border border-rose-200 bg-gradient-to-r from-rose-50 to-orange-50/40 text-rose-900"
+                        ? "border border-emerald-200 bg-emerald-50/60 text-emerald-900"
+                        : "border border-rose-200 bg-rose-50/60 text-rose-900"
                 }`}>
                 <div className="flex items-center justify-between">
                     <div>
@@ -148,44 +143,49 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             {/* Navigation Tabs */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-1.5 shadow-xs backdrop-blur-md flex">
+            <nav
+                aria-label="Group sections"
+                className="rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs flex overflow-x-auto gap-1">
                 <button
+                    type="button"
                     onClick={() => setActiveTab("payments")}
-                    className={`flex-1 flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                    className={`flex-1 whitespace-nowrap flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
                         activeTab === "payments"
                             ? "bg-slate-900 text-white shadow-xs"
                             : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                     }`}>
-                    <Receipt className="h-4 w-4" />
-                    <span>Total Paid & Summary</span>
+                    <Receipt className="h-4 w-4 shrink-0" />
+                    <span>Total Paid &amp; Summary</span>
                 </button>
                 <button
+                    type="button"
                     onClick={() => setActiveTab("members")}
-                    className={`flex-1 flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                    className={`flex-1 whitespace-nowrap flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
                         activeTab === "members"
                             ? "bg-slate-900 text-white shadow-xs"
                             : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                     }`}>
-                    <Users className="h-4 w-4" />
+                    <Users className="h-4 w-4 shrink-0" />
                     <span>Members</span>
                 </button>
                 <button
+                    type="button"
                     onClick={() => setActiveTab("history")}
-                    className={`flex-1 flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+                    className={`flex-1 whitespace-nowrap flex items-center justify-center space-x-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
                         activeTab === "history"
                             ? "bg-slate-900 text-white shadow-xs"
                             : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                     }`}>
-                    <History className="h-4 w-4" />
+                    <History className="h-4 w-4 shrink-0" />
                     <span>Expense History</span>
                 </button>
-            </div>
+            </nav>
 
             {/* Tab Contents */}
-            <div className="space-y-4">
+            <section className="space-y-4">
                 {activeTab === "payments" && (
                     <div className="space-y-4">
                         <div className="space-y-2.5">
@@ -193,7 +193,7 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                             {calculateMemberPayments().map((member) => (
                                 <div
                                     key={member.name}
-                                    className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-xs">
+                                    className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                                     <div className="flex items-center space-x-3">
                                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 font-bold text-emerald-700">
                                             {member.name.charAt(0)}
@@ -210,13 +210,14 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                         {/* Personal Spending Summary */}
                         {group.membersSpending && group.membersSpending.length > 0 && (
                             <div className="space-y-2.5 pt-2">
-                                <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider px-1">
-                                    🧾 Personal Spending Share
+                                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800 uppercase tracking-wider px-1">
+                                    <Receipt className="h-4 w-4 text-emerald-600" />
+                                    <span>Personal Spending Share</span>
                                 </h2>
                                 {group.membersSpending.map((member) => (
                                     <div
                                         key={member.name}
-                                        className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-xs">
+                                        className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                                         <div className="flex items-center space-x-3">
                                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 font-bold text-purple-700">
                                                 {member.name.charAt(0)}
@@ -241,8 +242,8 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                         <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider px-1">Group Members</h2>
                         {group.membersList.map((member, index) => (
                             <div
-                                key={index}
-                                className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-xs">
+                                key={member.id || index}
+                                className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                                 <div className="flex items-center space-x-3">
                                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 font-bold text-teal-700">
                                         {member.name.charAt(0)}
@@ -274,9 +275,9 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                         <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider px-1">Group Transactions</h2>
                         {group.expenses && group.expenses.length > 0 ? (
                             group.expenses.map((expense) => (
-                                <div
+                                <article
                                     key={expense.id}
-                                    className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-xs space-y-2">
+                                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-2">
                                     <div className="flex items-start justify-between">
                                         <div>
                                             <h3 className="font-bold text-slate-900">{expense.title}</h3>
@@ -291,7 +292,7 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                                             <span className="font-semibold text-slate-700">Split between:</span> {expense.splitBetween.join(", ")}
                                         </div>
                                     )}
-                                </div>
+                                </article>
                             ))
                         ) : (
                             <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
@@ -300,7 +301,7 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                         )}
                     </div>
                 )}
-            </div>
+            </section>
 
             {/* Modals */}
             {showAddExpenseModal && (
@@ -319,7 +320,6 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                 <SettleUpModal
                     group={group}
                     onClose={() => setShowSettleUpModal(false)}
-                    calculateSettleUp={calculateSettleUp}
                     generateSettleUpTransactions={generateSettleUpTransactions}
                 />
             )}
@@ -331,7 +331,7 @@ const GroupDetailPage = ({ currGroup, onBack }) => {
                     isLoading={loading === "deleteGroup"}
                 />
             )}
-        </div>
+        </main>
     );
 };
 

@@ -1,36 +1,28 @@
-import { X, ArrowRight, TrendingUp, TrendingDown, Info } from "lucide-react";
+import { X, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
 
-const SettleUpModal = ({ group, onClose, calculateSettleUp, generateSettleUpTransactions }) => {
-    // Get settlement data
-    const settlementData = calculateSettleUp();
+const SettleUpModal = ({ group, onClose, generateSettleUpTransactions }) => {
     const transactions = generateSettleUpTransactions();
     const totalExpenses = group.totalExpense || 0;
-    const fairShare = settlementData.summary?.fairSharePerPerson || (totalExpenses / group.membersList.length);
-    
-    // Convert settlement data to member balances format
-    const memberBalances = group.membersList.map(member => {
-        const memberName = member.name;
-        return {
-            name: memberName,
-            paid: settlementData.totalPaid?.[memberName] || 0,
-            share: settlementData.totalShare?.[memberName] || 0,
-            balance: settlementData.netBalances?.[memberName] || 0,
-            fairShare: fairShare
-        };
-    });
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-            <div className="w-full max-w-2xl max-h-[90vh] rounded-xl bg-white shadow-2xl">
-                {/* Header - matching existing style */}
-                <div className="flex items-center justify-between border-b border-gray-200 p-4 sm:p-6">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settle-up-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+        >
+            <div className="flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-gray-200 p-4 sm:p-6 shrink-0">
                     <div>
-                        <h2 className="text-xl font-bold text-slate-900">Settle Up</h2>
+                        <h2 id="settle-up-title" className="text-xl font-bold text-slate-900">Settle Up</h2>
                         <p className="text-sm text-slate-600">
                             {group.name} • Total: ₹{totalExpenses.toLocaleString()}
                         </p>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Close modal"
                         onClick={onClose}
                         className="rounded-full bg-gray-100 p-2 text-gray-400 hover:bg-gray-200 hover:text-gray-600"
                     >
@@ -38,15 +30,15 @@ const SettleUpModal = ({ group, onClose, calculateSettleUp, generateSettleUpTran
                     </button>
                 </div>
 
-                {/* Content - matching existing cards style */}
-                <div className="max-h-96 overflow-y-auto p-4 sm:p-6">
-                    {/* Member Balances - using existing card style */}
+                {/* Content */}
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                    {/* Member Balances */}
                     <div className="mb-6">
                         <h3 className="mb-3 text-lg font-semibold text-slate-800">Member Balances</h3>
                         <div className="space-y-2">
                             {group.membersList.map((member) => (
                                 <div
-                                    key={member.name}
+                                    key={member.id || member.name}
                                     className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
                                 >
                                     <div className="flex items-center justify-between">
@@ -59,7 +51,7 @@ const SettleUpModal = ({ group, onClose, calculateSettleUp, generateSettleUpTran
                                             <div>
                                                 <p className="font-medium text-slate-800">{member.name}</p>
                                                 <div className="text-xs text-slate-600">
-                                                    <div>Paid: ₹{member.balance.toFixed(0)}</div>
+                                                    <div>Paid: ₹{(member.totalPaid || 0).toFixed(0)}</div>
                                                 </div>
                                             </div>
                                         </div>
@@ -100,7 +92,7 @@ const SettleUpModal = ({ group, onClose, calculateSettleUp, generateSettleUpTran
                         </div>
                     </div>
 
-                    {/* Settlement Transactions - using existing style */}
+                    {/* Settlement Transactions */}
                     {transactions.length > 0 && (
                         <div>
                             <h3 className="mb-3 text-lg font-semibold text-slate-800">Settlement Plan</h3>
@@ -129,7 +121,7 @@ const SettleUpModal = ({ group, onClose, calculateSettleUp, generateSettleUpTran
                                                     ₹{transaction.amount.toFixed(0)}
                                                 </p>
                                                 <p className="text-sm text-slate-600">
-                                                    {transaction.from} → {transaction.to}
+                                                    {transaction.from} to {transaction.to}
                                                 </p>
                                             </div>
                                         </div>
@@ -138,14 +130,13 @@ const SettleUpModal = ({ group, onClose, calculateSettleUp, generateSettleUpTran
                             </div>
                         </div>
                     )}
- 
- 
                 </div>
 
-                {/* Footer - matching existing button style */}
-                <div className="border-t border-gray-200 p-4 sm:p-6">
+                {/* Footer */}
+                <div className="border-t border-gray-200 p-4 sm:p-6 shrink-0">
                     <div className="flex justify-end">
                         <button
+                            type="button"
                             onClick={onClose}
                             className="rounded-lg bg-emerald-600 px-6 py-2 text-white transition-colors hover:bg-emerald-700"
                         >

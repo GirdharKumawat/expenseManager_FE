@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
-import { 
-    Home, 
-    Users, 
-    BarChart2, 
-    User, 
-    Plus, 
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+    Home,
+    Users,
+    BarChart2,
+    User,
+    Plus,
     Calculator,
     TrendingUp,
-    TrendingDown,
     UtensilsCrossed,
     Car,
     Music,
@@ -15,43 +15,58 @@ import {
     ShoppingBag,
     Stethoscope,
     ChevronRight,
-    ArrowRight,
     CreditCard,
     Banknote,
     Smartphone,
     Landmark,
-    Eye,
-    EyeOff,
     Book,
-    Info
-} from 'lucide-react';
+    Info,
+    ArrowLeft
+} from "lucide-react";
 
 const UserGuide = () => {
+    const navigate = useNavigate();
     const [expandedSection, setExpandedSection] = useState(null);
 
     const toggleSection = (section) => {
         setExpandedSection(expandedSection === section ? null : section);
     };
 
+    const handleBack = () => {
+        if (window.history.length > 1) {
+            navigate(-1);
+        } else {
+            navigate("/");
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gray-50 pb-20">
             {/* Header */}
-            <div className="bg-emerald-600 text-white p-6">
+            <header className="bg-emerald-600 text-white p-6">
                 <div className="max-w-4xl mx-auto">
                     <div className="flex items-center space-x-3 mb-2">
+                        <button
+                            type="button"
+                            aria-label="Go back"
+                            onClick={handleBack}
+                            className="rounded-full bg-white/15 p-2 transition-colors hover:bg-white/25"
+                        >
+                            <ArrowLeft className="h-5 w-5 text-white" />
+                        </button>
                         <Book className="h-8 w-8" />
                         <h1 className="text-2xl font-bold">Expense Manager User Guide</h1>
                     </div>
                     <p className="text-emerald-100">
-                        Complete guide to managing your personal and group expenses
+                        Reference for managing your personal and group expenses
                     </p>
                 </div>
-            </div>
+            </header>
 
-            <div className="max-w-4xl mx-auto p-6 space-y-6">
+            <main className="max-w-4xl mx-auto p-6 space-y-6">
                 
                 {/* Quick Start */}
-                <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                <section className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
                     <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
                         <span className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3">1</span>
                         Quick Start
@@ -79,10 +94,10 @@ const UserGuide = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </section>
 
                 {/* Navigation Overview */}
-                <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                <section className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
                     <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
                         <span className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3">2</span>
                         App Navigation
@@ -121,22 +136,24 @@ const UserGuide = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </section>
 
                 {/* Personal Expense Management */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-                    <div 
-                        className="p-6 cursor-pointer"
-                        onClick={() => toggleSection('personal')}
+                <section className="bg-white rounded-xl border border-gray-200 shadow-sm">
+                    <button
+                        type="button"
+                        aria-expanded={expandedSection === "personal"}
+                        className="w-full p-6 text-left cursor-pointer"
+                        onClick={() => toggleSection("personal")}
                     >
                         <h2 className="text-xl font-bold text-gray-800 flex items-center justify-between">
                             <span className="flex items-center">
                                 <span className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3">3</span>
                                 Personal Expense Management
                             </span>
-                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === 'personal' ? 'rotate-90' : ''}`} />
+                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === "personal" ? "rotate-90" : ""}`} />
                         </h2>
-                    </div>
+                    </button>
                     
                     {expandedSection === 'personal' && (
                         <div className="px-6 pb-6 space-y-6">
@@ -210,30 +227,32 @@ const UserGuide = () => {
                             <div>
                                 <h3 className="font-semibold text-gray-800 mb-3">Filtering & Viewing Expenses</h3>
                                 <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-                                    <p className="text-sm text-gray-700">• Filter expenses by category or payment method</p>
-                                    <p className="text-sm text-gray-700">• View expense details by clicking on any expense card</p>
-                                    <p className="text-sm text-gray-700">• Delete expenses by clicking the delete button</p>
-                                    <p className="text-sm text-gray-700">• Use the drawer to quickly add expenses from the home page</p>
+                                    <p className="text-sm text-gray-700">• Filter expenses by search query, category, month, transaction type, or payment method</p>
+                                    <p className="text-sm text-gray-700">• Sort transactions by date or amount</p>
+                                    <p className="text-sm text-gray-700">• Delete expenses by clicking the delete button on any card</p>
+                                    <p className="text-sm text-gray-700">• Use the Add Expense modal or Import Statement tool from the home page</p>
                                 </div>
                             </div>
                         </div>
                     )}
-                </div>
+                </section>
 
                 {/* Group Expense Management */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-                    <div 
-                        className="p-6 cursor-pointer"
-                        onClick={() => toggleSection('groups')}
+                <section className="bg-white rounded-xl border border-gray-200 shadow-sm">
+                    <button
+                        type="button"
+                        aria-expanded={expandedSection === "groups"}
+                        className="w-full p-6 text-left cursor-pointer"
+                        onClick={() => toggleSection("groups")}
                     >
                         <h2 className="text-xl font-bold text-gray-800 flex items-center justify-between">
                             <span className="flex items-center">
                                 <span className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3">4</span>
                                 Group Expense Management
                             </span>
-                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === 'groups' ? 'rotate-90' : ''}`} />
+                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === "groups" ? "rotate-90" : ""}`} />
                         </h2>
-                    </div>
+                    </button>
                     
                     {expandedSection === 'groups' && (
                         <div className="px-6 pb-6 space-y-6">
@@ -325,22 +344,24 @@ const UserGuide = () => {
                             </div>
                         </div>
                     )}
-                </div>
+                </section>
 
                 {/* Personal Spending Feature */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-                    <div 
-                        className="p-6 cursor-pointer"
-                        onClick={() => toggleSection('spending')}
+                <section className="bg-white rounded-xl border border-gray-200 shadow-sm">
+                    <button
+                        type="button"
+                        aria-expanded={expandedSection === "spending"}
+                        className="w-full p-6 text-left cursor-pointer"
+                        onClick={() => toggleSection("spending")}
                     >
                         <h2 className="text-xl font-bold text-gray-800 flex items-center justify-between">
                             <span className="flex items-center">
                                 <span className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3">5</span>
                                 Personal Spending Breakdown
                             </span>
-                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === 'spending' ? 'rotate-90' : ''}`} />
+                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === "spending" ? "rotate-90" : ""}`} />
                         </h2>
-                    </div>
+                    </button>
                     
                     {expandedSection === 'spending' && (
                         <div className="px-6 pb-6 space-y-4">
@@ -374,22 +395,24 @@ const UserGuide = () => {
                             </div>
                         </div>
                     )}
-                </div>
+                </section>
 
                 {/* Settlement & Balance */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-                    <div 
-                        className="p-6 cursor-pointer"
-                        onClick={() => toggleSection('settlement')}
+                <section className="bg-white rounded-xl border border-gray-200 shadow-sm">
+                    <button
+                        type="button"
+                        aria-expanded={expandedSection === "settlement"}
+                        className="w-full p-6 text-left cursor-pointer"
+                        onClick={() => toggleSection("settlement")}
                     >
                         <h2 className="text-xl font-bold text-gray-800 flex items-center justify-between">
                             <span className="flex items-center">
                                 <span className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3">6</span>
-                                Settlement & Balance Calculation
+                                Settlement &amp; Balance Calculation
                             </span>
-                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === 'settlement' ? 'rotate-90' : ''}`} />
+                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === "settlement" ? "rotate-90" : ""}`} />
                         </h2>
-                    </div>
+                    </button>
                     
                     {expandedSection === 'settlement' && (
                         <div className="px-6 pb-6 space-y-6">
@@ -419,7 +442,7 @@ const UserGuide = () => {
                                     </div>
                                     <div className="flex items-start space-x-3">
                                         <span className="bg-emerald-600 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">2</span>
-                                        <p className="text-sm text-gray-700">View each member's balance (positive = gets money, negative = owes money)</p>
+                                        <p className="text-sm text-gray-700">View each member&apos;s balance (positive = gets money, negative = owes money)</p>
                                     </div>
                                     <div className="flex items-start space-x-3">
                                         <span className="bg-emerald-600 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">3</span>
@@ -431,31 +454,33 @@ const UserGuide = () => {
                             <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                                 <h4 className="font-medium text-green-800 mb-2">Settlement Example</h4>
                                 <div className="space-y-1 text-sm text-green-700">
-                                    <p>If Alice paid ₹1000 but her share is ₹600:</p>
-                                    <p><strong>Alice's balance: +₹400</strong> (she gets ₹400 back)</p>
-                                    <p>If Bob paid ₹200 but his share is ₹600:</p>
-                                    <p><strong>Bob's balance: -₹400</strong> (he owes ₹400)</p>
-                                    <p><strong>Settlement:</strong> Bob pays Alice ₹400</p>
+                                    <p>If Member A paid ₹1000 and their share is ₹600:</p>
+                                    <p><strong>Member A balance: +₹400</strong> (gets ₹400 back)</p>
+                                    <p>If Member B paid ₹200 and their share is ₹600:</p>
+                                    <p><strong>Member B balance: -₹400</strong> (owes ₹400)</p>
+                                    <p><strong>Settlement:</strong> Member B pays Member A ₹400</p>
                                 </div>
                             </div>
                         </div>
                     )}
-                </div>
+                </section>
 
                 {/* Analytics */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-                    <div 
-                        className="p-6 cursor-pointer"
-                        onClick={() => toggleSection('analytics')}
+                <section className="bg-white rounded-xl border border-gray-200 shadow-sm">
+                    <button
+                        type="button"
+                        aria-expanded={expandedSection === "analytics"}
+                        className="w-full p-6 text-left cursor-pointer"
+                        onClick={() => toggleSection("analytics")}
                     >
                         <h2 className="text-xl font-bold text-gray-800 flex items-center justify-between">
                             <span className="flex items-center">
                                 <span className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3">7</span>
-                                Analytics & Insights
+                                Analytics &amp; Charts
                             </span>
-                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === 'analytics' ? 'rotate-90' : ''}`} />
+                            <ChevronRight className={`h-5 w-5 transition-transform ${expandedSection === "analytics" ? "rotate-90" : ""}`} />
                         </h2>
-                    </div>
+                    </button>
                     
                     {expandedSection === 'analytics' && (
                         <div className="px-6 pb-6 space-y-4">
@@ -467,16 +492,16 @@ const UserGuide = () => {
                                         <p className="text-sm text-gray-600">Pie chart showing spending by category</p>
                                     </div>
                                     <div className="bg-gray-50 rounded-lg p-3">
-                                        <h4 className="font-medium text-gray-800 mb-2">Monthly/Daily Trends</h4>
-                                        <p className="text-sm text-gray-600">Line chart showing spending over time</p>
+                                        <h4 className="font-medium text-gray-800 mb-2">Daily &amp; Monthly Expenditure</h4>
+                                        <p className="text-sm text-gray-600">Bar chart comparing transaction volume by day or month</p>
                                     </div>
                                     <div className="bg-gray-50 rounded-lg p-3">
-                                        <h4 className="font-medium text-gray-800 mb-2">Payment Method Analysis</h4>
-                                        <p className="text-sm text-gray-600">Bar chart showing preferred payment methods</p>
+                                        <h4 className="font-medium text-gray-800 mb-2">Spending Trajectory</h4>
+                                        <p className="text-sm text-gray-600">Line chart showing cashflow trends over time</p>
                                     </div>
                                     <div className="bg-gray-50 rounded-lg p-3">
-                                        <h4 className="font-medium text-gray-800 mb-2">Total Spending</h4>
-                                        <p className="text-sm text-gray-600">Overall summary of your expenses</p>
+                                        <h4 className="font-medium text-gray-800 mb-2">Debit &amp; Credit Totals</h4>
+                                        <p className="text-sm text-gray-600">Summary cards for expenses, income, and net savings</p>
                                     </div>
                                 </div>
                             </div>
@@ -485,19 +510,19 @@ const UserGuide = () => {
                                 <h3 className="font-semibold text-gray-800 mb-3">View Options</h3>
                                 <div className="space-y-2 text-sm text-gray-700">
                                     <p>• Switch between Monthly and Daily views</p>
-                                    <p>• Interactive charts with hover details</p>
-                                    <p>• Visual insights into spending patterns</p>
+                                    <p>• Filter charts by month, category, transaction type, and payment method</p>
+                                    <p>• Hover over chart points or slices for exact amounts</p>
                                 </div>
                             </div>
                         </div>
                     )}
-                </div>
+                </section>
 
                 {/* Tips & Best Practices */}
-                <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                <section className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
                     <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
                         <span className="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mr-3">8</span>
-                        Tips & Best Practices
+                        Tips &amp; Best Practices
                     </h2>
                     <div className="grid md:grid-cols-2 gap-4">
                         <div className="space-y-3">
@@ -533,21 +558,20 @@ const UserGuide = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </section>
 
                 {/* Support */}
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-6">
+                <section className="bg-emerald-50 border border-emerald-200 rounded-xl p-6">
                     <h2 className="text-xl font-bold text-emerald-800 mb-3">Need Help?</h2>
                     <p className="text-emerald-700 mb-4">
-                        This comprehensive guide covers all features of the Expense Manager app. 
-                        If you encounter any issues or need additional support, please reach out to our support team.
+                        Use the sections above whenever you need a quick reference on personal transactions, statement imports, or group settlements.
                     </p>
-                    <div className="flex items-center space-x-2 text-emerald-600">
+                    <div className="flex items-center space-x-2 text-emerald-700">
                         <Info className="h-5 w-5" />
-                        <span className="text-sm font-medium"> Happy expense tracking!</span>
+                        <span className="text-sm font-medium">Expense Manager v1.0.1</span>
                     </div>
-                </div>
-            </div>
+                </section>
+            </main>
         </div>
     );
 };

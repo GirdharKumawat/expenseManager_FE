@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./app/Home.jsx";
 import ExpenseAnalysisPage from "./app/ExpenseAnalysisPage.jsx";
 import Groups from "./app/Groups.jsx";
@@ -20,15 +20,15 @@ import { Toaster } from "sonner";
 
 function LayoutWithBottomNavBar() {
     return (
-        <div className="overflow-hidden">
+        <>
             <Outlet />
             <BottomNavBar />
-        </div>
+        </>
     );
 }
 function LayoutWithHeadNavBar() {
     return (
-        <div className="overflow-hidden">
+        <div className="min-h-screen overflow-x-clip">
             <HeadNavBar />
             <Outlet />
         </div>
@@ -50,7 +50,6 @@ function App() {
                                 path="/"
                                 element={
                                     <ProtectedComponents>
-                                        {" "}
                                         <Home />
                                     </ProtectedComponents>
                                 }
@@ -88,6 +87,7 @@ function App() {
                     <Route path="/privacy" element={<PrivacyPolicy />} />
                     <Route path="/signup" element={<Signup />} />
                     <Route path="/login" element={<Login />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
             </BrowserRouter>
             <Toaster richColors position="top-center" />

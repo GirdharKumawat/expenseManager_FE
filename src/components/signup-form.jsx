@@ -10,6 +10,7 @@ import { useSelector } from "react-redux";
 import GoogleLoginButton from "./GoogleLoginButton";
 import TermsCheckbox from "./ui/TermsCheckbox";
 import { User, Mail, Lock } from "lucide-react";
+import { toast } from "sonner";
 
 export function SignupForm({ className, ...props }) {
     const navigate = useNavigate();
@@ -25,7 +26,7 @@ export function SignupForm({ className, ...props }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!termsAccepted) {
-            alert("Please accept the Terms and Conditions and Privacy Policy to continue.");
+            toast.error("Please accept the Terms and Conditions and Privacy Policy to continue.");
             return;
         }
         signupUser({ username, email, password });
@@ -44,14 +45,14 @@ export function SignupForm({ className, ...props }) {
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             {loading && (
-                <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/40 backdrop-blur-xs">
-                    <div className="flex flex-col items-center space-y-3 rounded-2xl bg-white p-6 shadow-2xl border border-slate-100">
+                <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/50">
+                    <div className="flex flex-col items-center space-y-3 rounded-2xl bg-white p-6 shadow-xl border border-slate-100">
                         <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
                         <p className="text-sm font-bold text-slate-800">Creating your account...</p>
                     </div>
                 </div>
             )}
-            <Card className="rounded-3xl border border-slate-200/90 bg-white/90 shadow-xl backdrop-blur-md overflow-hidden">
+            <Card className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
                 <CardHeader className="text-center pb-2">
                     <CardTitle className="text-2xl font-extrabold text-slate-900">Create Account</CardTitle>
                     <CardDescription className="text-xs font-medium text-slate-500">

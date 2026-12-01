@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { toast } from "sonner";
 const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit }) => {
     const [splitMode, setSplitMode] = useState("equal");
     const [manualSplits, setManualSplits] = useState({});
 
     const validateForm = () => {
         if (!expenseData.title || !expenseData.amount || !expenseData.paidBy) {
-            return false;  
+            toast.error("Please fill in all required fields");
+            return false;
         }
         
         // Additional validation for manual split
@@ -15,7 +17,7 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
             const expenseAmount = parseFloat(expenseData.amount);
             
             if (Math.abs(totalManualAmount - expenseAmount) > 0.01) {
-                alert(`Manual split total (₹${totalManualAmount.toFixed(2)}) must equal the expense amount (₹${expenseAmount.toFixed(2)})`);
+                toast.error(`Manual split total (₹${totalManualAmount.toFixed(2)}) must equal the expense amount (₹${expenseAmount.toFixed(2)})`);
                 return false;
             }
         }
@@ -41,9 +43,7 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
     const handleSubmit = (e) => {
         e?.preventDefault(); // Prevent default form submission if called from form
         
-        // Manual validation
         if (!validateForm()) {
-            alert("Please fill in all required fields");
             return;
         }
       
@@ -86,11 +86,11 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
         }
     }, [expenseData]);
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="add-group-expense-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
             <div className="w-full max-w-md max-h-[90vh] rounded-2xl bg-white shadow-xl flex flex-col">
                 <div className="flex items-center justify-between p-6 pb-4 border-b border-gray-200">
-                    <h2 className="text-xl font-bold text-slate-800">Add Expense</h2>
-                    <button onClick={onClose} className="rounded-full p-2 hover:bg-gray-100">
+                    <h2 id="add-group-expense-title" className="text-xl font-bold text-slate-800">Add Expense</h2>
+                    <button type="button" aria-label="Close modal" onClick={onClose} className="rounded-full p-2 hover:bg-gray-100">
                         <X className="h-5 w-5" />
                     </button>
                 </div>
@@ -230,7 +230,7 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                                                         : "bg-red-100 text-red-800"
                                                 }`}>
                                                     {Math.abs(getTotalManualAmount() - parseFloat(expenseData.amount)) <= 0.01
-                                                        ? "✓ Balanced"
+                                                        ? "Balanced"
                                                         : `₹${Math.abs(getTotalManualAmount() - parseFloat(expenseData.amount)).toFixed(2)} ${getTotalManualAmount() > parseFloat(expenseData.amount) ? "over" : "under"}`
                                                     }
                                                 </span>

@@ -18,8 +18,11 @@ const DeleteConfirmationModal = ({
     };
 
     return createPortal(
-        <div 
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/65 backdrop-blur-md p-4 animate-backdropFade"
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-expense-title"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 p-4 animate-backdropFade"
             onClick={handleOverlayClick}
         >
             <div className="w-full max-w-md rounded-3xl bg-white shadow-2xl overflow-hidden border border-slate-100 animate-modalPop">
@@ -31,11 +34,13 @@ const DeleteConfirmationModal = ({
                             <AlertTriangle className="h-5 w-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-extrabold text-slate-900">Delete Expense</h2>
+                            <h2 id="delete-expense-title" className="text-lg font-extrabold text-slate-900">Delete Expense</h2>
                             <p className="text-xs text-slate-500">Confirm transaction removal</p>
                         </div>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Close modal"
                         onClick={onClose}
                         className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
                         disabled={isLoading}

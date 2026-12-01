@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
     Upload,
@@ -6,18 +6,15 @@ import {
     FileText,
     X,
     Check,
-    AlertCircle,
     ArrowDownRight,
     ArrowUpRight,
     Trash2,
-    Edit3,
-    Sparkles,
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
     HelpCircle
 } from "lucide-react";
-import { categories, paymentModes } from "./categories";
+import { categories } from "./categories";
 import useExpense from "../features/expenses/useExpense";
 
 const StatementVerificationModal = ({ isOpen, onClose }) => {
@@ -93,7 +90,11 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
     const currentItem = extractedData[currentIndex];
 
     return createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/65 backdrop-blur-md animate-backdropFade">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="statement-modal-title"
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 animate-backdropFade">
             <div
                 className="relative z-[10000] flex flex-col w-full max-w-2xl max-h-[90vh] rounded-3xl bg-white shadow-2xl border border-slate-100 overflow-hidden animate-modalPop"
                 onClick={(e) => e.stopPropagation()}>
@@ -102,18 +103,20 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white shrink-0">
                     <div className="flex items-center space-x-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-xs">
-                            <Sparkles className="h-5 w-5" />
+                            <FileSpreadsheet className="h-5 w-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                                AI Statement Parser & Verification
+                            <h2 id="statement-modal-title" className="text-lg sm:text-xl font-extrabold text-slate-900">
+                                Statement Parser &amp; Verification
                             </h2>
-                            <p className="text-xs font-medium text-slate-400">
-                                Upload bank/UPI statements to extract & verify transactions
+                            <p className="text-xs font-medium text-slate-500">
+                                Upload bank/UPI statements to extract and verify transactions
                             </p>
                         </div>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Close modal"
                         onClick={onClose}
                         className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer">
                         <X className="h-5 w-5" />
@@ -136,11 +139,11 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                                     <p className="text-sm font-bold text-slate-800">
                                         Drop your Bank / UPI Statement file here
                                     </p>
-                                    <p className="text-xs text-slate-400 mt-1">
+                                    <p className="text-xs text-slate-500 mt-1">
                                         Supports CSV, Excel (.xlsx, .xls), or PDF statements
                                     </p>
                                 </div>
-                                <label className="inline-flex items-center space-x-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold transition-all shadow-md cursor-pointer">
+                                <label className="inline-flex items-center space-x-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold transition-all shadow-sm cursor-pointer">
                                     <FileSpreadsheet className="h-4 w-4" />
                                     <span>Browse File</span>
                                     <input
@@ -153,28 +156,29 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                             </div>
 
                             {file && (
-                                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                                    <div className="flex items-center space-x-3 text-left">
-                                        <FileText className="h-6 w-6 text-emerald-600" />
-                                        <div>
-                                            <p className="text-xs font-bold text-slate-800 truncate max-w-xs">{file.name}</p>
-                                            <p className="text-[10px] text-slate-400 font-medium">
+                                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                                    <div className="flex items-center space-x-3 text-left min-w-0 flex-1">
+                                        <FileText className="h-6 w-6 shrink-0 text-emerald-600" />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-xs font-bold text-slate-800 truncate">{file.name}</p>
+                                            <p className="text-[10px] text-slate-500 font-medium">
                                                 {(file.size / 1024).toFixed(1)} KB
                                             </p>
                                         </div>
                                     </div>
                                     <button
+                                        type="button"
                                         onClick={handleUploadAndParse}
                                         disabled={isParsing}
-                                        className="inline-flex items-center space-x-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 text-white px-5 py-2 text-xs font-bold transition-all shadow-md disabled:opacity-50 cursor-pointer">
+                                        className="inline-flex items-center space-x-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 text-xs font-bold transition-all shadow-sm disabled:opacity-50 cursor-pointer shrink-0">
                                         {isParsing ? (
                                             <>
                                                 <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                                                <span>Parsing AI...</span>
+                                                <span>Parsing...</span>
                                             </>
                                         ) : (
                                             <>
-                                                <Sparkles className="h-4 w-4" />
+                                                <Upload className="h-4 w-4" />
                                                 <span>Extract Transactions</span>
                                             </>
                                         )}
@@ -185,12 +189,14 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                             <div className="rounded-2xl bg-slate-50 p-4 border border-slate-100 text-left space-y-2">
                                 <div className="flex items-center space-x-2 text-xs font-bold text-slate-700">
                                     <HelpCircle className="h-4 w-4 text-emerald-600" />
-                                    <span>Smart Parsing Features:</span>
+                                    <span>How Parsing Works:</span>
                                 </div>
-                                <ul className="text-[11px] font-medium text-slate-500 space-y-1 pl-6 list-disc">
-                                    <li>Automated detection of **Debit** (expenses) vs **Credit** (income) transactions</li>
-                                    <li>Pre-populates Date, Amount, Merchant, Payment Mode, and AI category suggestions</li>
-                                    <li>Interactive verification prompt to add/select missing reasons or categories</li>
+                                <ul className="text-[11px] font-medium text-slate-600 space-y-1 pl-6 list-disc">
+                                    <li>
+                                        Separates <strong>Debit</strong> (expenses) and <strong>Credit</strong> (income) transactions
+                                    </li>
+                                    <li>Pre-populates date, amount, merchant, payment mode, and suggested category</li>
+                                    <li>Lets you review and edit categories or notes before saving</li>
                                 </ul>
                             </div>
                         </div>
@@ -310,17 +316,18 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                                             </div>
                                         </div>
 
-                                        {/* Description / Merchant Prompt */}
+                                        {/* Description / Merchant */}
                                         <div>
                                             <div className="flex items-center justify-between mb-1">
-                                                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                                <label htmlFor="statement-description" className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                                                     Reason / Description *
                                                 </label>
-                                                <span className="text-[10px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                                                    Prompt: Verify merchant or add note
+                                                <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                                                    Verify merchant or add note
                                                 </span>
                                             </div>
                                             <input
+                                                id="statement-description"
                                                 type="text"
                                                 value={currentItem.description}
                                                 onChange={(e) => handleItemChange(currentIndex, "description", e.target.value)}
@@ -331,24 +338,27 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
 
                                         {/* Category Visual Picker */}
                                         <div>
-                                            <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+                                            <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
                                                 Category *
-                                            </label>
-                                            <div className="grid grid-cols-4 gap-2 max-h-36 overflow-y-auto custom-scrollbar p-1">
-                                                {categories.map((cat) => (
-                                                    <button
-                                                        key={cat.label}
-                                                        type="button"
-                                                        onClick={() => handleItemChange(currentIndex, "category", cat.label)}
-                                                        className={`flex flex-col items-center justify-center p-2 rounded-xl border transition-all cursor-pointer ${
-                                                            currentItem.category === cat.label
-                                                                ? "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold shadow-xs"
-                                                                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                                                        }`}>
-                                                        <span className="text-base">{cat.emoji}</span>
-                                                        <span className="text-[10px] font-semibold truncate max-w-full">{cat.label}</span>
-                                                    </button>
-                                                ))}
+                                            </span>
+                                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-36 overflow-y-auto custom-scrollbar p-1">
+                                                {categories.map((cat) => {
+                                                    const CatIcon = cat.icon;
+                                                    return (
+                                                        <button
+                                                            key={cat.label}
+                                                            type="button"
+                                                            onClick={() => handleItemChange(currentIndex, "category", cat.label)}
+                                                            className={`flex flex-col items-center justify-center p-2 rounded-xl border transition-all cursor-pointer ${
+                                                                currentItem.category === cat.label
+                                                                    ? "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold shadow-xs"
+                                                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                                            }`}>
+                                                            <CatIcon className="h-4 w-4" />
+                                                            <span className="text-[10px] font-semibold mt-1 truncate max-w-full">{cat.label}</span>
+                                                        </button>
+                                                    );
+                                                })}
                                             </div>
                                         </div>
 
@@ -367,12 +377,12 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                                                     type="button"
                                                     onClick={() => setCurrentIndex((prev) => prev + 1)}
                                                     className="inline-flex items-center space-x-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-4 py-2 rounded-xl cursor-pointer">
-                                                    <span>Verified & Next</span>
+                                                    <span>Verified &amp; Next</span>
                                                     <ChevronRight className="h-4 w-4" />
                                                 </button>
                                             ) : (
                                                 <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                                                    <CheckCircle2 className="h-4 w-4" /> All items reviewed!
+                                                    <CheckCircle2 className="h-4 w-4" /> All items reviewed
                                                 </span>
                                             )}
                                         </div>
@@ -397,6 +407,7 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                                                 <div className="min-w-0 flex-1 space-y-1">
                                                     <input
                                                         type="text"
+                                                        aria-label="Transaction description"
                                                         value={item.description}
                                                         onChange={(e) => handleItemChange(idx, "description", e.target.value)}
                                                         className="w-full text-xs font-bold text-slate-800 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-emerald-500 focus:outline-none"
@@ -405,12 +416,13 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                                                         <span>{item.date}</span>
                                                         <span>•</span>
                                                         <select
+                                                            aria-label="Transaction category"
                                                             value={item.category}
                                                             onChange={(e) => handleItemChange(idx, "category", e.target.value)}
                                                             className="bg-slate-100 rounded px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
                                                             {categories.map((c) => (
                                                                 <option key={c.label} value={c.label}>
-                                                                    {c.emoji} {c.label}
+                                                                    {c.label}
                                                                 </option>
                                                             ))}
                                                         </select>
@@ -421,11 +433,14 @@ const StatementVerificationModal = ({ isOpen, onClose }) => {
                                             <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                                                 <input
                                                     type="number"
+                                                    aria-label="Transaction amount"
                                                     value={item.amount}
                                                     onChange={(e) => handleItemChange(idx, "amount", e.target.value)}
                                                     className="w-24 text-right text-xs font-black text-slate-900 border border-slate-200 rounded-xl px-2 py-1"
                                                 />
                                                 <button
+                                                    type="button"
+                                                    aria-label="Remove item"
                                                     onClick={() => handleRemoveItem(idx)}
                                                     className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 cursor-pointer">
                                                     <Trash2 className="h-4 w-4" />
