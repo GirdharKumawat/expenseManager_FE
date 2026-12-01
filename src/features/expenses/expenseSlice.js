@@ -2,7 +2,9 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
     loading: "",
-    expenses: []
+    summaryLoading: false,
+    expenses: [],
+    monthlySummary: null
 };
 const expenseSlice = createSlice({
     name: "expenses",
@@ -11,7 +13,12 @@ const expenseSlice = createSlice({
         setLoading(state, action) {
             state.loading = action.payload;
         },
-
+        setSummaryLoading(state, action) {
+            state.summaryLoading = action.payload;
+        },
+        setMonthlySummary(state, action) {
+            state.monthlySummary = action.payload;
+        },
         setExpenses(state, action) {
             state.expenses = action.payload;
         },
@@ -26,5 +33,13 @@ const expenseSlice = createSlice({
         }
     }
 });
-export const { setLoading, setExpenses, addExpense, addExpensesBulk, removeExpense } = expenseSlice.actions;
+export const {
+    setLoading,
+    setSummaryLoading,
+    setMonthlySummary,
+    setExpenses,
+    addExpense,
+    addExpensesBulk,
+    removeExpense
+} = expenseSlice.actions;
 export default expenseSlice.reducer;

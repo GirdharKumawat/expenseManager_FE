@@ -28,14 +28,22 @@ import {
 import { paymentModes, categories } from "../components/categories";
 import useGroup from "../features/group/useGroup";
 import { useAuth } from "../features/auth/useAuth";
+import {
+    MONTHS,
+    buildMonthOptions,
+    formatSignedINR,
+    getMonthLabelFromDate,
+    parseDateParts,
+    parseMonthFilter,
+    sumAmountsINR
+} from "../lib/expenseUtils";
 
 function Home() {
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const { groups } = useSelector((state) => state.group);
-    const { expenses, loading } = useSelector((state) => state.expense);
+    const { expenses, loading, monthlySummary, summaryLoading } = useSelector((state) => state.expense);
     const { firstName, lastName } = useSelector((state) => state.auth);
 
-    const defaultMonth = `${months[new Date().getMonth()]} ${new Date().getFullYear()}`;
+    const defaultMonth = `${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
 
     const [filteredExpenses, setFilteredExpenses] = useState([]);
     const [selectedCategories, setSelectedCategories] = useState([]); // Multiple category selection array
@@ -55,22 +63,13 @@ function Home() {
 
     const { fetchUser } = useAuth();
     const { fetchGroups } = useGroup();
-    const { getExpenses, deleteExpense, postExpense } = useExpense();
+    const { getExpenses, getMonthlySummary, deleteExpense, postExpense } = useExpense();
 
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [formErrors, setFormErrors] = useState({});
 
-    // Compute distinct months from expenses
-    const expensesMonths = useMemo(() => {
-        const monthSet = new Set(
-            expenses.map((expense) => {
-                const date = new Date(expense.date);
-                return `${months[date.getMonth()]} ${date.getFullYear()}`;
-            })
-        );
-        monthSet.add(defaultMonth);
-        return Array.from(monthSet);
-    }, [expenses, defaultMonth]);
+    // Ordered month options including empty months so carry-forward balances can be inspected
+    const expensesMonths = useMemo(() => buildMonthOptions(expenses), [expenses]);
 
     const [newExpense, setNewExpense] = useState({
         amount: "",
@@ -113,6 +112,15 @@ function Home() {
         };
     }, []);
 
+    // Fetch monthly carry-forward summary whenever monthFilter changes
+    const parsedMonth = useMemo(() => parseMonthFilter(monthFilter), [monthFilter]);
+
+    useEffect(() => {
+        if (parsedMonth) {
+            getMonthlySummary(parsedMonth);
+        }
+    }, [parsedMonth]);
+
     // Filter logic supporting multiple selected categories, paymentType, transactionTypeFilter, monthFilter and search query
     useEffect(() => {
         setFilteredExpenses(
@@ -123,10 +131,8 @@ function Home() {
                 const matchesTxType =
                     transactionTypeFilter === "all" ||
                     (expense.transaction_type || "DEBIT") === transactionTypeFilter;
-                const expenseDate = new Date(expense.date);
                 const matchesMonth =
-                    monthFilter === "all" ||
-                    monthFilter === `${months[expenseDate.getMonth()]} ${expenseDate.getFullYear()}`;
+                    monthFilter === "all" || monthFilter === getMonthLabelFromDate(expense.date);
 
                 const matchesSearch =
                     !searchQuery.trim() ||
@@ -159,17 +165,23 @@ function Home() {
         setSearchQuery("");
     };
 
-    // Sort expenses
+    // Sort expenses (using calendar date parts to avoid UTC midnight drift)
     const sortedExpenses = useMemo(() => {
-        let result = [...filteredExpenses];
+        const toDateRank = (d) => {
+            const parts = parseDateParts(d);
+            if (!parts) return 0;
+            return parts.year * 10000 + parts.month * 100 + parts.day;
+        };
+
+        const result = [...filteredExpenses];
         if (sortBy === "newest") {
-            result.sort((a, b) => new Date(b.date) - new Date(a.date));
+            result.sort((a, b) => toDateRank(b.date) - toDateRank(a.date));
         } else if (sortBy === "oldest") {
-            result.sort((a, b) => new Date(a.date) - new Date(b.date));
+            result.sort((a, b) => toDateRank(a.date) - toDateRank(b.date));
         } else if (sortBy === "amount-high") {
-            result.sort((a, b) => parseFloat(b.amount) - parseFloat(a.amount));
+            result.sort((a, b) => Number(b.amount) - Number(a.amount));
         } else if (sortBy === "amount-low") {
-            result.sort((a, b) => parseFloat(a.amount) - parseFloat(b.amount));
+            result.sort((a, b) => Number(a.amount) - Number(b.amount));
         }
         return result;
     }, [filteredExpenses, sortBy]);
@@ -277,21 +289,38 @@ function Home() {
         return Object.keys(errors).length === 0;
     };
 
-    const calculateTotalExpenses = () => {
-        return filteredExpenses
-            .filter((e) => (e.transaction_type || "DEBIT") === "DEBIT")
-            .reduce((total, expense) => total + parseFloat(expense.amount || 0), 0);
-    };
+    const hasSubFilters =
+        selectedCategories.length > 0 ||
+        paymentType !== "all" ||
+        transactionTypeFilter !== "all" ||
+        searchQuery.trim() !== "";
 
-    const calculateTotalIncome = () => {
-        return filteredExpenses
-            .filter((e) => e.transaction_type === "CREDIT")
-            .reduce((total, expense) => total + parseFloat(expense.amount || 0), 0);
-    };
+    const isMonthlyCarryForwardMode = monthFilter !== "all" && !hasSubFilters;
+    const hasMatchingSummary = Boolean(
+        parsedMonth &&
+            monthlySummary &&
+            monthlySummary.year === parsedMonth.year &&
+            monthlySummary.month === parsedMonth.month
+    );
 
-    const totalExpenses = calculateTotalExpenses();
-    const totalIncome = calculateTotalIncome();
-    const netBalance = totalIncome - totalExpenses;
+    const filteredDebits = useMemo(
+        () => sumAmountsINR(filteredExpenses, (e) => (e.transaction_type || "DEBIT") === "DEBIT"),
+        [filteredExpenses]
+    );
+    const filteredCredits = useMemo(
+        () => sumAmountsINR(filteredExpenses, (e) => e.transaction_type === "CREDIT"),
+        [filteredExpenses]
+    );
+    const filteredNet = useMemo(
+        () => (Math.round(filteredCredits * 100) - Math.round(filteredDebits * 100)) / 100,
+        [filteredCredits, filteredDebits]
+    );
+
+    const openingBalance = hasMatchingSummary ? Number(monthlySummary.opening_balance ?? 0) : 0;
+    const monthlyCredits = hasMatchingSummary ? Number(monthlySummary.monthly_credit ?? 0) : filteredCredits;
+    const monthlyDebits = hasMatchingSummary ? Number(monthlySummary.monthly_debit ?? 0) : filteredDebits;
+    const monthlyNet = hasMatchingSummary ? Number(monthlySummary.monthly_net ?? 0) : filteredNet;
+    const closingBalance = hasMatchingSummary ? Number(monthlySummary.closing_balance ?? 0) : filteredNet;
 
     // Time-based greeting helper
     const getGreeting = () => {
@@ -629,77 +658,227 @@ function Home() {
                     </section>
 
                     {/* KPI Stat Cards Grid */}
-                    <section aria-label="Summary metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        {/* Card 1: Total Spent (Debits) */}
-                        <div className="group rounded-3xl border border-rose-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-rose-300">
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <div className="flex items-center space-x-1.5">
-                                        <span className="h-2 w-2 rounded-full bg-rose-500" />
-                                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-rose-800">
-                                            Total Spent (Debits)
-                                        </p>
+                    <section aria-label="Summary metrics" className="space-y-4">
+                        {isMonthlyCarryForwardMode ? (
+                            <>
+                                {/* Carry-Forward Balance Cards (Opening & Closing) */}
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-slate-300">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <div className="flex items-center space-x-1.5">
+                                                    <span className="h-2 w-2 rounded-full bg-slate-500" />
+                                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                                                        Opening Balance
+                                                    </p>
+                                                </div>
+                                                <h3
+                                                    className={`mt-1.5 text-xl sm:text-2xl font-black tracking-tight ${
+                                                        openingBalance < 0 ? "text-rose-600" : "text-slate-900"
+                                                    }`}
+                                                >
+                                                    {summaryLoading && !hasMatchingSummary
+                                                        ? "Loading..."
+                                                        : formatSignedINR(openingBalance)}
+                                                </h3>
+                                                <p className="text-[11px] font-semibold text-slate-500 mt-1.5">
+                                                    Carried forward before {monthFilter}
+                                                </p>
+                                            </div>
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-800 text-white shadow-sm">
+                                                <Wallet className="h-5 w-5" />
+                                            </div>
+                                        </div>
                                     </div>
-                                    <h3 className="mt-1.5 text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                                        ₹{totalExpenses.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </h3>
-                                    <p className="text-[11px] font-bold text-slate-500 mt-1.5 flex items-center gap-1">
-                                        <ArrowDownRight className="h-3.5 w-3.5 text-rose-600" />
-                                        <span>Total Expenses Out</span>
-                                    </p>
-                                </div>
-                                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-sm">
-                                    <Wallet className="h-5 w-5" />
-                                </div>
-                            </div>
-                        </div>
 
-                        {/* Card 2: Total Income (Credits) */}
-                        <div className="group rounded-3xl border border-emerald-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-emerald-300">
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <div className="flex items-center space-x-1.5">
-                                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
-                                            Total Income (Credits)
-                                        </p>
+                                    <div className="rounded-3xl border border-blue-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-blue-300">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <div className="flex items-center space-x-1.5">
+                                                    <span className="h-2 w-2 rounded-full bg-blue-500" />
+                                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
+                                                        Closing Balance
+                                                    </p>
+                                                </div>
+                                                <h3
+                                                    className={`mt-1.5 text-xl sm:text-2xl font-black tracking-tight ${
+                                                        closingBalance < 0 ? "text-rose-600" : "text-slate-900"
+                                                    }`}
+                                                >
+                                                    {summaryLoading && !hasMatchingSummary
+                                                        ? "Loading..."
+                                                        : formatSignedINR(closingBalance)}
+                                                </h3>
+                                                <p className="text-[11px] font-semibold text-slate-500 mt-1.5">
+                                                    Opening + Monthly Net
+                                                </p>
+                                            </div>
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                                                <Layers className="h-5 w-5" />
+                                            </div>
+                                        </div>
                                     </div>
-                                    <h3 className="mt-1.5 text-xl sm:text-2xl font-black text-emerald-700 tracking-tight">
-                                        ₹{totalIncome.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </h3>
-                                    <p className="text-[11px] font-bold text-slate-500 mt-1.5 flex items-center gap-1">
-                                        <ArrowUpRight className="h-3.5 w-3.5 text-emerald-600" />
-                                        <span>Total Additions/Salary</span>
-                                    </p>
                                 </div>
-                                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-                                    <TrendingUp className="h-5 w-5" />
-                                </div>
-                            </div>
-                        </div>
 
-                        {/* Card 3: Net Cash Balance */}
-                        <div className="group rounded-3xl border border-blue-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-blue-300">
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <div className="flex items-center space-x-1.5">
-                                        <span className="h-2 w-2 rounded-full bg-blue-500" />
-                                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
-                                            Net Cash Balance
-                                        </p>
+                                {/* Monthly Flow Cards (Debits, Credits, Monthly Net) */}
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                                    <div className="rounded-3xl border border-rose-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-rose-300">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <div className="flex items-center space-x-1.5">
+                                                    <span className="h-2 w-2 rounded-full bg-rose-500" />
+                                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-rose-800">
+                                                        Monthly Debits
+                                                    </p>
+                                                </div>
+                                                <h3 className="mt-1.5 text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                                                    {summaryLoading && !hasMatchingSummary
+                                                        ? "..."
+                                                        : formatSignedINR(monthlyDebits)}
+                                                </h3>
+                                                <p className="text-[11px] font-bold text-slate-500 mt-1.5 flex items-center gap-1">
+                                                    <ArrowDownRight className="h-3.5 w-3.5 text-rose-600" />
+                                                    <span>Spent in {monthFilter}</span>
+                                                </p>
+                                            </div>
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-sm">
+                                                <Wallet className="h-5 w-5" />
+                                            </div>
+                                        </div>
                                     </div>
-                                    <h3 className={`mt-1.5 text-xl sm:text-2xl font-black tracking-tight ${netBalance >= 0 ? "text-slate-900" : "text-rose-600"}`}>
-                                        ₹{netBalance.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </h3>
-                                    <p className="text-[11px] font-semibold text-slate-500 mt-1.5">
-                                        Credits minus Debits
-                                    </p>
+
+                                    <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-emerald-300">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <div className="flex items-center space-x-1.5">
+                                                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+                                                        Monthly Credits
+                                                    </p>
+                                                </div>
+                                                <h3 className="mt-1.5 text-xl sm:text-2xl font-black text-emerald-700 tracking-tight">
+                                                    {summaryLoading && !hasMatchingSummary
+                                                        ? "..."
+                                                        : formatSignedINR(monthlyCredits)}
+                                                </h3>
+                                                <p className="text-[11px] font-bold text-slate-500 mt-1.5 flex items-center gap-1">
+                                                    <ArrowUpRight className="h-3.5 w-3.5 text-emerald-600" />
+                                                    <span>Income in {monthFilter}</span>
+                                                </p>
+                                            </div>
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                                                <TrendingUp className="h-5 w-5" />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-slate-300">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <div className="flex items-center space-x-1.5">
+                                                    <span className="h-2 w-2 rounded-full bg-blue-500" />
+                                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
+                                                        Monthly Net
+                                                    </p>
+                                                </div>
+                                                <h3
+                                                    className={`mt-1.5 text-xl sm:text-2xl font-black tracking-tight ${
+                                                        monthlyNet >= 0 ? "text-emerald-700" : "text-rose-600"
+                                                    }`}
+                                                >
+                                                    {summaryLoading && !hasMatchingSummary
+                                                        ? "..."
+                                                        : formatSignedINR(monthlyNet)}
+                                                </h3>
+                                                <p className="text-[11px] font-semibold text-slate-500 mt-1.5">
+                                                    Credits minus Debits
+                                                </p>
+                                            </div>
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-700 text-white shadow-sm">
+                                                <Layers className="h-5 w-5" />
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
-                                    <Layers className="h-5 w-5" />
+                            </>
+                        ) : (
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                                {/* Card 1: Total Spent (Debits) */}
+                                <div className="group rounded-3xl border border-rose-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-rose-300">
+                                    <div className="flex items-start justify-between">
+                                        <div>
+                                            <div className="flex items-center space-x-1.5">
+                                                <span className="h-2 w-2 rounded-full bg-rose-500" />
+                                                <p className="text-[11px] font-extrabold uppercase tracking-wider text-rose-800">
+                                                    Total Spent (Debits)
+                                                </p>
+                                            </div>
+                                            <h3 className="mt-1.5 text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                                                {formatSignedINR(filteredDebits)}
+                                            </h3>
+                                            <p className="text-[11px] font-bold text-slate-500 mt-1.5 flex items-center gap-1">
+                                                <ArrowDownRight className="h-3.5 w-3.5 text-rose-600" />
+                                                <span>Total Expenses Out</span>
+                                            </p>
+                                        </div>
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-sm">
+                                            <Wallet className="h-5 w-5" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Card 2: Total Income (Credits) */}
+                                <div className="group rounded-3xl border border-emerald-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-emerald-300">
+                                    <div className="flex items-start justify-between">
+                                        <div>
+                                            <div className="flex items-center space-x-1.5">
+                                                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                                <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+                                                    Total Income (Credits)
+                                                </p>
+                                            </div>
+                                            <h3 className="mt-1.5 text-xl sm:text-2xl font-black text-emerald-700 tracking-tight">
+                                                {formatSignedINR(filteredCredits)}
+                                            </h3>
+                                            <p className="text-[11px] font-bold text-slate-500 mt-1.5 flex items-center gap-1">
+                                                <ArrowUpRight className="h-3.5 w-3.5 text-emerald-600" />
+                                                <span>Total Additions/Salary</span>
+                                            </p>
+                                        </div>
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                                            <TrendingUp className="h-5 w-5" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Card 3: Filtered Net / Net Cash Balance */}
+                                <div className="group rounded-3xl border border-blue-200 bg-white p-5 shadow-xs transition-all duration-300 hover:shadow-md hover:border-blue-300">
+                                    <div className="flex items-start justify-between">
+                                        <div>
+                                            <div className="flex items-center space-x-1.5">
+                                                <span className="h-2 w-2 rounded-full bg-blue-500" />
+                                                <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
+                                                    {hasSubFilters ? "Filtered Net" : "Net Cash Balance"}
+                                                </p>
+                                            </div>
+                                            <h3
+                                                className={`mt-1.5 text-xl sm:text-2xl font-black tracking-tight ${
+                                                    filteredNet >= 0 ? "text-slate-900" : "text-rose-600"
+                                                }`}
+                                            >
+                                                {formatSignedINR(filteredNet)}
+                                            </h3>
+                                            <p className="text-[11px] font-semibold text-slate-500 mt-1.5">
+                                                Credits minus Debits
+                                            </p>
+                                        </div>
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                                            <Layers className="h-5 w-5" />
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
                     </section>
 
                     {/* Expenses List Section */}

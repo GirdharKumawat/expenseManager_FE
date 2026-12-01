@@ -1,11 +1,52 @@
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
-import { setExpenses, setLoading, removeExpense, addExpense, addExpensesBulk } from "./expenseSlice";
+import {
+    setExpenses,
+    setLoading,
+    setSummaryLoading,
+    setMonthlySummary,
+    removeExpense,
+    addExpense,
+    addExpensesBulk
+} from "./expenseSlice";
 import axiosAPI from "../../axios";
 
 const useExpense = () => {
     const dispatch = useDispatch();
-     
+    const monthlySummary = useSelector((state) => state.expense.monthlySummary);
+
+    // Fetch monthly carry-forward summary for the specified { year, month } (defaults to current month on backend)
+    const getMonthlySummary = async ({ year, month } = {}) => {
+        try {
+            dispatch(setSummaryLoading(true));
+            const params = {};
+            if (year != null) params.year = year;
+            if (month != null) params.month = month;
+
+            const response = await axiosAPI.get("api/transactions/monthly-summary", { params });
+            if (response.status === 200) {
+                dispatch(setMonthlySummary(response.data));
+                return response.data;
+            }
+            return null;
+        } catch (error) {
+            toast.error("Failed to fetch monthly balance summary", {
+                duration: 3000,
+                position: "top-center"
+            });
+            return null;
+        } finally {
+            dispatch(setSummaryLoading(false));
+        }
+    };
+
+    const refreshActiveMonthlySummary = async () => {
+        if (monthlySummary?.year && monthlySummary?.month) {
+            await getMonthlySummary({ year: monthlySummary.year, month: monthlySummary.month });
+        } else {
+            await getMonthlySummary();
+        }
+    };
 
     // function to fetch expenses
     const getExpenses = async () => {
@@ -41,6 +82,7 @@ const useExpense = () => {
                     position: "top-center"
                 });
                 dispatch(addExpense(data.data));
+                await refreshActiveMonthlySummary();
             }
         } catch (error) {
             // 401 errors are now handled automatically by axios interceptor
@@ -66,6 +108,7 @@ const useExpense = () => {
                     position: "top-center"
                 });
                 dispatch(addExpensesBulk(data.data));
+                await refreshActiveMonthlySummary();
                 return true;
             }
         } catch (error) {
@@ -122,6 +165,7 @@ const useExpense = () => {
                     position: "top-center"
                 });
                 dispatch(removeExpense(expenseId));
+                await refreshActiveMonthlySummary();
             }
         } catch (error) {
             // 401 errors are now handled automatically by axios interceptor
@@ -144,7 +188,15 @@ const useExpense = () => {
         }
     };
 
-    return { getExpenses, deleteExpense, postExpense, postBulkExpenses, parseStatement, testCookieAuth };
+    return {
+        getExpenses,
+        getMonthlySummary,
+        deleteExpense,
+        postExpense,
+        postBulkExpenses,
+        parseStatement,
+        testCookieAuth
+    };
 };
 
 export default useExpense;

@@ -11,11 +11,21 @@ import {
     Legend,
     Filler
 } from "chart.js";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useExpense from "../features/expenses/useExpense";
 import { useSelector } from "react-redux";
 import { paymentModes, categories } from "../components/categories";
 import { PieChart, BarChart2, TrendingUp, Wallet, Layers, ChevronDown } from "lucide-react";
+import {
+    MONTHS,
+    buildMonthOptions,
+    formatSignedINR,
+    getMonthLabelFromDate,
+    parseDateParts,
+    parseMonthFilter,
+    sumAmountsINR,
+    toPaise
+} from "../lib/expenseUtils";
 
 ChartJS.register(
     ArcElement,
@@ -30,24 +40,19 @@ ChartJS.register(
 );
 
 export default function ExpenseAnalysisPage() {
-    const { expenses, loading } = useSelector((state) => state.expense);
+    const { expenses, loading, monthlySummary, summaryLoading } = useSelector((state) => state.expense);
 
     const [paymentType, setPaymentType] = useState("all");
     const [category, setCategory] = useState("all");
     const [transactionType, setTransactionType] = useState("all"); // "all", "DEBIT", "CREDIT"
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    const expensesMonths = Array.from(
-        new Set(
-            expenses.map((expense) => {
-                const date = new Date(expense.date);
-                return `${months[date.getMonth()]} ${date.getFullYear()}`;
-            })
-        )
+    const expensesMonths = useMemo(() => buildMonthOptions(expenses), [expenses]);
+    const defaultMonth = `${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}`;
+    const hasCurrentMonthExpenses = expenses.some(
+        (expense) => getMonthLabelFromDate(expense.date) === defaultMonth
     );
-    const defaultMonth = `${months[new Date().getMonth()]} ${new Date().getFullYear()}`;
     const [monthFilter, setMonthFilter] = useState(
-        expensesMonths.includes(defaultMonth) ? defaultMonth : "all"
+        hasCurrentMonthExpenses ? defaultMonth : "all"
     );
 
     const handlePaymentTypeChange = (e) => setPaymentType(e.target.value);
@@ -58,14 +63,12 @@ export default function ExpenseAnalysisPage() {
         const matchesCategory = category === "all" || expense.category === category;
         const matchesPaymentType = paymentType === "all" || expense.paymentType === paymentType;
         const matchesTxType = transactionType === "all" || (expense.transaction_type || "DEBIT") === transactionType;
-        const expenseDate = new Date(expense.date);
         const matchesMonth =
-            monthFilter === "all" ||
-            monthFilter === `${months[expenseDate.getMonth()]} ${expenseDate.getFullYear()}`;
+            monthFilter === "all" || monthFilter === getMonthLabelFromDate(expense.date);
         return matchesCategory && matchesPaymentType && matchesTxType && matchesMonth;
     });
 
-    const { getExpenses } = useExpense();
+    const { getExpenses, getMonthlySummary } = useExpense();
     const [viewMode, setViewMode] = useState("monthly");
 
     useEffect(() => {
@@ -74,49 +77,56 @@ export default function ExpenseAnalysisPage() {
         }
     }, []);
 
+    const parsedMonth = useMemo(() => parseMonthFilter(monthFilter), [monthFilter]);
+
+    useEffect(() => {
+        if (parsedMonth) {
+            getMonthlySummary(parsedMonth);
+        }
+    }, [parsedMonth]);
+
     const groupByCategory = () => {
-        const catMap = {};
-        filteredExpenses.forEach(({ category, amount }) => {
-            catMap[category] = (catMap[category] || 0) + parseFloat(amount);
+        const catMapPaise = {};
+        filteredExpenses.forEach(({ category: cat, amount }) => {
+            catMapPaise[cat] = (catMapPaise[cat] || 0) + toPaise(amount);
         });
-        return catMap;
+        const result = {};
+        Object.entries(catMapPaise).forEach(([cat, paise]) => {
+            result[cat] = paise / 100;
+        });
+        return result;
     };
 
     const groupByTime = () => {
         const timeMap = new Map();
         filteredExpenses.forEach(({ date, amount }) => {
-            const dateObj = new Date(date);
-            let key, sortKey;
+            const parts = parseDateParts(date);
+            if (!parts) return;
+
+            const monthStr = String(parts.month).padStart(2, "0");
+            const dayStr = String(parts.day).padStart(2, "0");
+            const monthName = MONTHS[parts.month - 1];
+
+            let key;
+            let sortKey;
             if (viewMode === "monthly") {
-                sortKey = dateObj.toISOString().slice(0, 7);
-                key = dateObj.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+                sortKey = `${parts.year}-${monthStr}`;
+                key = `${monthName} ${parts.year}`;
             } else {
-                sortKey = dateObj.toISOString().slice(0, 10);
-                key = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+                sortKey = `${parts.year}-${monthStr}-${dayStr}`;
+                key = `${monthName} ${parts.day}`;
             }
             if (!timeMap.has(sortKey)) {
-                timeMap.set(sortKey, { displayKey: key, amount: 0 });
+                timeMap.set(sortKey, { displayKey: key, amountPaise: 0 });
             }
-            timeMap.get(sortKey).amount += parseFloat(amount);
+            timeMap.get(sortKey).amountPaise += toPaise(amount);
         });
         const sortedEntries = Array.from(timeMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
         const result = {};
-        sortedEntries.forEach(([, { displayKey, amount }]) => {
-            result[displayKey] = amount;
+        sortedEntries.forEach(([, { displayKey, amountPaise }]) => {
+            result[displayKey] = amountPaise / 100;
         });
         return result;
-    };
-
-    const calculateTotalExpenses = () => {
-        return filteredExpenses
-            .filter((e) => (e.transaction_type || "DEBIT") === "DEBIT")
-            .reduce((total, expense) => total + parseFloat(expense.amount || 0), 0);
-    };
-
-    const calculateTotalIncome = () => {
-        return filteredExpenses
-            .filter((e) => e.transaction_type === "CREDIT")
-            .reduce((total, expense) => total + parseFloat(expense.amount || 0), 0);
     };
 
     if (loading === "get") {
@@ -148,9 +158,38 @@ export default function ExpenseAnalysisPage() {
 
     const categoryData = groupByCategory();
     const timeData = groupByTime();
-    const totalExpenses = calculateTotalExpenses();
-    const totalIncome = calculateTotalIncome();
-    const netSavings = totalIncome - totalExpenses;
+    const hasSubFilters =
+        category !== "all" || paymentType !== "all" || transactionType !== "all";
+    const hasMatchingSummary = Boolean(
+        parsedMonth &&
+            monthlySummary &&
+            monthlySummary.year === parsedMonth.year &&
+            monthlySummary.month === parsedMonth.month
+    );
+
+    const filteredDebits = sumAmountsINR(
+        filteredExpenses,
+        (e) => (e.transaction_type || "DEBIT") === "DEBIT"
+    );
+    const filteredCredits = sumAmountsINR(
+        filteredExpenses,
+        (e) => e.transaction_type === "CREDIT"
+    );
+    const filteredNet =
+        (Math.round(filteredCredits * 100) - Math.round(filteredDebits * 100)) / 100;
+
+    const useBackendMonthlyTotals = monthFilter !== "all" && !hasSubFilters && hasMatchingSummary;
+    const totalExpenses = useBackendMonthlyTotals
+        ? Number(monthlySummary.monthly_debit ?? 0)
+        : filteredDebits;
+    const totalIncome = useBackendMonthlyTotals
+        ? Number(monthlySummary.monthly_credit ?? 0)
+        : filteredCredits;
+    const netSavings = useBackendMonthlyTotals
+        ? Number(monthlySummary.monthly_net ?? 0)
+        : filteredNet;
+    const openingBalance = hasMatchingSummary ? Number(monthlySummary.opening_balance ?? 0) : 0;
+    const closingBalance = hasMatchingSummary ? Number(monthlySummary.closing_balance ?? 0) : 0;
 
     const chartOptions = {
         responsive: true,
@@ -361,46 +400,116 @@ export default function ExpenseAnalysisPage() {
             </section>
 
             {/* KPI Cards */}
-            <section aria-label="Summary metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-rose-200 bg-white p-5 shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-wider text-rose-700">Total Expenses (Debits)</p>
-                            <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
-                                ₹{totalExpenses.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </h2>
+            <section aria-label="Summary metrics" className="space-y-4">
+                {monthFilter !== "all" && (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                        Opening Balance
+                                    </p>
+                                    <h2
+                                        className={`mt-1 text-2xl font-extrabold ${
+                                            openingBalance < 0 ? "text-rose-600" : "text-slate-900"
+                                        }`}
+                                    >
+                                        {summaryLoading && !hasMatchingSummary
+                                            ? "Loading..."
+                                            : formatSignedINR(openingBalance)}
+                                    </h2>
+                                    <p className="mt-0.5 text-xs text-slate-500">
+                                        Carried forward before {monthFilter}
+                                    </p>
+                                </div>
+                                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-white shadow-sm">
+                                    <Wallet className="h-5 w-5" />
+                                </div>
+                            </div>
                         </div>
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-sm">
-                            <Wallet className="h-5 w-5" />
+
+                        <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-xs">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                                        Closing Balance
+                                    </p>
+                                    <h2
+                                        className={`mt-1 text-2xl font-extrabold ${
+                                            closingBalance < 0 ? "text-rose-600" : "text-slate-900"
+                                        }`}
+                                    >
+                                        {summaryLoading && !hasMatchingSummary
+                                            ? "Loading..."
+                                            : formatSignedINR(closingBalance)}
+                                    </h2>
+                                    <p className="mt-0.5 text-xs text-slate-500">
+                                        Opening + Monthly Net
+                                    </p>
+                                </div>
+                                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                                    <Layers className="h-5 w-5" />
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
+                )}
 
-                <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Total Income (Credits)</p>
-                            <h2 className="mt-1 text-2xl font-extrabold text-emerald-700">
-                                ₹{totalIncome.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </h2>
-                        </div>
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-                            <TrendingUp className="h-5 w-5" />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-rose-200 bg-white p-5 shadow-xs">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-wider text-rose-700">
+                                    Total Expenses (Debits)
+                                </p>
+                                <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
+                                    {formatSignedINR(totalExpenses)}
+                                </h2>
+                            </div>
+                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-sm">
+                                <Wallet className="h-5 w-5" />
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-wider text-blue-700">Net Cash Savings</p>
-                            <h2 className={`mt-1 text-2xl font-extrabold ${netSavings >= 0 ? "text-slate-900" : "text-rose-600"}`}>
-                                ₹{netSavings.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </h2>
-                            <p className="mt-0.5 text-xs text-slate-500">Credits minus Debits</p>
+                    <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                                    Total Income (Credits)
+                                </p>
+                                <h2 className="mt-1 text-2xl font-extrabold text-emerald-700">
+                                    {formatSignedINR(totalIncome)}
+                                </h2>
+                            </div>
+                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                                <TrendingUp className="h-5 w-5" />
+                            </div>
                         </div>
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
-                            <Layers className="h-5 w-5" />
+                    </div>
+
+                    <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-xs">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                                    {monthFilter !== "all" && !hasSubFilters
+                                        ? "Monthly Net"
+                                        : hasSubFilters
+                                          ? "Filtered Net"
+                                          : "Net Cash Savings"}
+                                </p>
+                                <h2
+                                    className={`mt-1 text-2xl font-extrabold ${
+                                        netSavings >= 0 ? "text-slate-900" : "text-rose-600"
+                                    }`}
+                                >
+                                    {formatSignedINR(netSavings)}
+                                </h2>
+                                <p className="mt-0.5 text-xs text-slate-500">Credits minus Debits</p>
+                            </div>
+                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                                <Layers className="h-5 w-5" />
+                            </div>
                         </div>
                     </div>
                 </div>
