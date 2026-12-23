@@ -1065,16 +1065,20 @@ function Home() {
 
             </div>
 
-            {/* Floating Action Button */}
-            {!isDrawerOpen && (
-                <button
-                    type="button"
-                    onClick={openDrawer}
-                    className="fixed right-4 bottom-20 sm:right-6 sm:bottom-24 z-30 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:bg-emerald-700 focus:outline-none active:scale-95 cursor-pointer"
-                    aria-label="Add new expense">
-                    <Plus className="h-6 w-6 sm:h-7 sm:w-7" />
-                </button>
-            )}
+            {/* Floating Action Button (portaled to body so it stays fixed to the viewport) */}
+            {!isDrawerOpen &&
+                !showDeleteModal &&
+                !isStatementModalOpen &&
+                createPortal(
+                    <button
+                        type="button"
+                        onClick={openDrawer}
+                        className="fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:right-6 sm:bottom-24 z-30 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition-transform duration-200 hover:scale-105 hover:bg-emerald-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30 active:scale-95 cursor-pointer"
+                        aria-label="Add new expense">
+                        <Plus className="h-6 w-6 sm:h-7 sm:w-7" />
+                    </button>,
+                    document.body
+                )}
 
             {loading === "delete" && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50">

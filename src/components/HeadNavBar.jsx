@@ -3,8 +3,8 @@ import logo from "../assets/logo2.png";
 
 const HeadNavBar = () => {
     return (
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-3.5 py-2.5 shadow-xs sm:px-8 sm:py-3.5">
-            <div className="mx-auto flex max-w-6xl items-center justify-between">
+        <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center border-b border-slate-200 bg-white px-3.5 shadow-sm sm:h-[68px] sm:px-8">
+            <div className="mx-auto flex w-full max-w-6xl items-center justify-between">
                 <Link to="/" className="flex items-center space-x-2.5 sm:space-x-3">
                     <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 p-1.5 shadow-sm sm:h-10 sm:w-10">
                         <img className="h-full w-full object-contain" src={logo} alt="Expense Manager Logo" />

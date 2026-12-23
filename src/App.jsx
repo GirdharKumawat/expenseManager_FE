@@ -28,7 +28,7 @@ function LayoutWithBottomNavBar() {
 }
 function LayoutWithHeadNavBar() {
     return (
-        <div className="min-h-screen overflow-x-clip">
+        <div className="min-h-screen overflow-x-clip pt-14 sm:pt-[68px]">
             <HeadNavBar />
             <Outlet />
         </div>

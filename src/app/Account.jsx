@@ -122,7 +122,7 @@ function Account() {
                                 </div>
                                 <div>
                                     <h3 className="text-sm font-bold text-slate-800">Current Version</h3>
-                                    <p className="text-xs text-slate-500">v1.0.2</p>
+                                    <p className="text-xs text-slate-500">v1.0.3</p>
                                 </div>
                             </div>
                         </div>

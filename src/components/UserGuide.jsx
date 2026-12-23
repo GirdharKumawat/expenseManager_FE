@@ -568,7 +568,7 @@ const UserGuide = () => {
                     </p>
                     <div className="flex items-center space-x-2 text-emerald-700">
                         <Info className="h-5 w-5" />
-                        <span className="text-sm font-medium">Expense Manager v1.0.2</span>
+                        <span className="text-sm font-medium">Expense Manager v1.0.3</span>
                     </div>
                 </section>
             </main>
