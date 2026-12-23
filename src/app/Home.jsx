@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import ExpenseCard from "../components/ExpenseCard";
 import DeleteConfirmationModal from "../components/DeleteConfirmationModal";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useSelector } from "react-redux";
 import useExpense from "../features/expenses/useExpense";
 import StatementVerificationModal from "../components/StatementVerificationModal";
@@ -38,6 +38,8 @@ import {
     sumAmountsINR
 } from "../lib/expenseUtils";
 
+const INCOME_CATEGORIES = new Set(["Salary", "Freelance", "Investment", "Refund", "Gift"]);
+
 function Home() {
     const { groups } = useSelector((state) => state.group);
     const { expenses, loading, monthlySummary, summaryLoading } = useSelector((state) => state.expense);
@@ -68,6 +70,8 @@ function Home() {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
     const [formErrors, setFormErrors] = useState({});
+    const amountInputRef = useRef(null);
+    const closeDrawerRef = useRef(null);
 
     // Ordered month options including empty months so carry-forward balances can be inspected
     const expensesMonths = useMemo(() => buildMonthOptions(expenses), [expenses]);
@@ -81,12 +85,25 @@ function Home() {
         transaction_type: "DEBIT"
     });
 
+    const orderedCategories = useMemo(() => {
+        const isCredit = newExpense.transaction_type === "CREDIT";
+        return [...categories].sort((a, b) => {
+            const aIsIncome = INCOME_CATEGORIES.has(a.label);
+            const bIsIncome = INCOME_CATEGORIES.has(b.label);
+            if (aIsIncome === bIsIncome) return 0;
+            return isCredit ? (aIsIncome ? -1 : 1) : (aIsIncome ? 1 : -1);
+        });
+    }, [newExpense.transaction_type]);
+
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         setNewExpense((prev) => ({
             ...prev,
             [name]: value
         }));
+        if (formErrors[name]) {
+            setFormErrors((prev) => ({ ...prev, [name]: undefined }));
+        }
     };
 
     // Fetch expenses and groups when component mounts
@@ -104,7 +121,6 @@ function Home() {
     useEffect(() => {
         const handleOpenAddExpense = () => {
             setIsDrawerOpen(true);
-            document.body.style.overflow = "hidden";
             window.dispatchEvent(new CustomEvent("modal-state-change", { detail: { isOpen: true } }));
         };
         window.addEventListener("open-add-expense", handleOpenAddExpense);
@@ -112,6 +128,27 @@ function Home() {
             window.removeEventListener("open-add-expense", handleOpenAddExpense);
         };
     }, []);
+
+    // Lock body scroll while Add Expense modal is open and restore cleanly on close/unmount
+    useEffect(() => {
+        if (!isDrawerOpen) {
+            document.body.style.overflow = "unset";
+            return;
+        }
+        document.body.style.overflow = "hidden";
+        const focusTimer = setTimeout(() => amountInputRef.current?.focus(), 60);
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") {
+                closeDrawerRef.current?.();
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            clearTimeout(focusTimer);
+            window.removeEventListener("keydown", handleKeyDown);
+            document.body.style.overflow = "unset";
+        };
+    }, [isDrawerOpen]);
 
     // Fetch monthly carry-forward summary whenever monthFilter changes
     const parsedMonth = useMemo(() => parseMonthFilter(monthFilter), [monthFilter]);
@@ -207,16 +244,15 @@ function Home() {
 
     const openDrawer = () => {
         setIsDrawerOpen(true);
-        document.body.style.overflow = "hidden";
         window.dispatchEvent(new CustomEvent("modal-state-change", { detail: { isOpen: true } }));
     };
 
     const closeDrawer = () => {
         setIsDrawerOpen(false);
-        document.body.style.overflow = "unset";
         resetForm();
         window.dispatchEvent(new CustomEvent("modal-state-change", { detail: { isOpen: false } }));
     };
+    closeDrawerRef.current = closeDrawer;
 
     const resetForm = () => {
         setNewExpense({
@@ -230,17 +266,28 @@ function Home() {
         setFormErrors({});
     };
 
-    const handleAddExpense = () => {
+    const handleAddExpense = async () => {
         if (validateForm()) {
-            postExpense(newExpense);
-            closeDrawer();
+            const success = await postExpense(newExpense);
+            if (success) {
+                closeDrawer();
+            }
         }
     };
 
-    const handleAddMoreExpense = () => {
+    const handleAddMoreExpense = async () => {
         if (validateForm()) {
-            postExpense(newExpense);
-            resetForm();
+            const success = await postExpense(newExpense);
+            if (success) {
+                setNewExpense((prev) => ({
+                    ...prev,
+                    amount: "",
+                    category: "",
+                    description: ""
+                }));
+                setFormErrors({});
+                amountInputRef.current?.focus();
+            }
         }
     };
 
@@ -337,6 +384,9 @@ function Home() {
             ...prev,
             amount: prev.amount ? String(Number(prev.amount) + preset) : String(preset)
         }));
+        if (formErrors.amount) {
+            setFormErrors((prev) => ({ ...prev, amount: undefined }));
+        }
     };
 
     const extraFilterCount =
@@ -923,7 +973,7 @@ function Home() {
                                 {paymentType !== "all" && (
                                     <span className="inline-flex items-center space-x-1 rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800">
                                         <CreditCard className="h-3 w-3" />
-                                        <span>{paymentType}</span>
+                                        <span>{paymentModes.find((m) => m.value === paymentType)?.label || paymentType}</span>
                                         <button type="button" aria-label="Remove payment mode filter" onClick={() => setPaymentType("all")} className="text-amber-600 hover:text-amber-900 cursor-pointer">
                                             <X className="h-3 w-3" />
                                         </button>
@@ -1075,204 +1125,224 @@ function Home() {
                             </div>
 
                             {/* Form Body (scrolls on small viewports, fits without scroll on PC & big screens) */}
-                            <div className="p-5 sm:p-6 md:py-5 overflow-y-auto flex-1 min-h-0">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-x-6 md:gap-y-4">
-                                    {/* Transaction Type Selection */}
-                                    <div>
-                                        <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                            Transaction Type *
-                                        </span>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => setNewExpense((prev) => ({ ...prev, transaction_type: "DEBIT" }))}
-                                                className={`flex items-center justify-center space-x-2 rounded-2xl border border-transparent py-2.5 px-3 text-xs font-extrabold transition-all cursor-pointer ${
-                                                    newExpense.transaction_type === "DEBIT"
-                                                        ? "bg-rose-500 text-white shadow-sm"
-                                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                                }`}>
-                                                <ArrowDownRight className="h-4 w-4 stroke-[3] shrink-0" />
-                                                <span>Debit (Expense)</span>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => setNewExpense((prev) => ({ ...prev, transaction_type: "CREDIT" }))}
-                                                className={`flex items-center justify-center space-x-2 rounded-2xl border border-transparent py-2.5 px-3 text-xs font-extrabold transition-all cursor-pointer ${
-                                                    newExpense.transaction_type === "CREDIT"
-                                                        ? "bg-emerald-500 text-white shadow-sm"
-                                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                                }`}>
-                                                <ArrowUpRight className="h-4 w-4 stroke-[3] shrink-0" />
-                                                <span>Credit (Income)</span>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Date Selector */}
-                                    <div>
-                                        <label htmlFor="add-expense-date" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                            Date
-                                        </label>
-                                        <div className="relative">
-                                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                                                <CalendarIcon className="h-4 w-4 text-slate-400" />
-                                            </div>
-                                            <input
-                                                id="add-expense-date"
-                                                type="date"
-                                                name="date"
-                                                value={newExpense.date}
-                                                onChange={handleInputChange}
-                                                className="block w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Amount Input with Quick Presets */}
-                                    <div>
-                                        <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
-                                            <label htmlFor="add-expense-amount" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                                                Amount (₹) *
-                                            </label>
-                                            <div className="flex items-center gap-1 flex-wrap">
-                                                {[100, 500, 1000, 2000].map((preset) => (
-                                                    <button
-                                                        key={preset}
-                                                        type="button"
-                                                        onClick={() => handleQuickAmount(preset)}
-                                                        className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-all active:scale-95 cursor-pointer">
-                                                        +₹{preset}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                        <div className="relative">
-                                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                                                <span className="text-lg font-black text-emerald-600">₹</span>
-                                            </div>
-                                            <input
-                                                id="add-expense-amount"
-                                                type="number"
-                                                name="amount"
-                                                value={newExpense.amount}
-                                                onChange={handleInputChange}
-                                                placeholder="0.00"
-                                                className={`block w-full rounded-2xl border py-2.5 pl-9 pr-4 text-lg font-extrabold transition-all focus:outline-none ${
-                                                    formErrors.amount
-                                                        ? "border-rose-300 bg-rose-50 text-rose-900 focus:ring-2 focus:ring-rose-500/20"
-                                                        : "border-slate-200 bg-slate-50 text-slate-900 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
-                                                }`}
-                                            />
-                                        </div>
-                                        {formErrors.amount && <p className="mt-1 text-xs font-semibold text-rose-600">{formErrors.amount}</p>}
-                                    </div>
-
-                                    {/* Description Input */}
-                                    <div>
-                                        <div className="flex items-center mb-1.5 md:min-h-[22px]">
-                                            <label htmlFor="add-expense-description" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                                                Description *
-                                            </label>
-                                        </div>
-                                        <div className="relative">
-                                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                                                <FileText className="h-4 w-4 text-slate-400" />
-                                            </div>
-                                            <input
-                                                id="add-expense-description"
-                                                type="text"
-                                                name="description"
-                                                value={newExpense.description}
-                                                onChange={handleInputChange}
-                                                placeholder="What is this transaction for?"
-                                                className={`block w-full rounded-2xl border py-2.5 md:min-h-[50px] pl-10 pr-4 text-sm font-medium transition-all focus:outline-none ${
-                                                    formErrors.description
-                                                        ? "border-rose-300 bg-rose-50 text-rose-900 focus:ring-2 focus:ring-rose-500/20"
-                                                        : "border-slate-200 bg-slate-50 text-slate-800 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
-                                                }`}
-                                            />
-                                        </div>
-                                        {formErrors.description && <p className="mt-1 text-xs font-semibold text-rose-600">{formErrors.description}</p>}
-                                    </div>
-
-                                    {/* Category Visual Grid Selector */}
-                                    <div className="md:col-span-2">
-                                        <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                            Category *
-                                        </span>
-                                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
-                                            {categories.map((cat) => {
-                                                const CatIcon = cat.icon;
-                                                return (
-                                                    <button
-                                                        key={cat.label}
-                                                        type="button"
-                                                        onClick={() => setNewExpense((prev) => ({ ...prev, category: cat.label }))}
-                                                        className={`flex flex-col items-center justify-center p-2 md:py-2 md:px-1.5 rounded-2xl border transition-all active:scale-95 cursor-pointer ${
-                                                            newExpense.category === cat.label
-                                                                ? "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold shadow-xs"
-                                                                : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                                                        }`}>
-                                                        <CatIcon className="h-4 w-4 shrink-0" />
-                                                        <span className="text-[11px] font-semibold mt-1 truncate max-w-full">{cat.label}</span>
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                        {formErrors.category && <p className="mt-1 text-xs font-semibold text-rose-600">{formErrors.category}</p>}
-                                    </div>
-
-                                    {/* Payment Method Selector */}
-                                    <div className="md:col-span-2">
-                                        <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                            Payment Method *
-                                        </span>
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                                            {paymentModes.map(({ value, label, icon: Icon }) => (
-                                                <label
-                                                    key={value}
-                                                    className={`flex cursor-pointer items-center justify-start rounded-2xl border-2 px-3.5 py-2.5 transition-all ${
-                                                        newExpense.paymentType === value
-                                                            ? "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold shadow-xs"
-                                                            : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    handleAddExpense();
+                                }}
+                                noValidate
+                                className="flex flex-col flex-1 min-h-0">
+                                <div className="p-5 sm:p-6 md:py-5 overflow-y-auto flex-1 min-h-0">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-x-6 md:gap-y-4">
+                                        {/* Transaction Type Selection */}
+                                        <div>
+                                            <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                                Transaction Type *
+                                            </span>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setNewExpense((prev) => ({ ...prev, transaction_type: "DEBIT" }))}
+                                                    className={`flex items-center justify-center space-x-2 rounded-2xl border border-transparent py-2.5 px-3 text-xs font-extrabold transition-all cursor-pointer ${
+                                                        newExpense.transaction_type === "DEBIT"
+                                                            ? "bg-rose-500 text-white shadow-sm"
+                                                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                                     }`}>
-                                                    <input
-                                                        type="radio"
-                                                        name="paymentType"
-                                                        value={value}
-                                                        checked={newExpense.paymentType === value}
-                                                        onChange={handleInputChange}
-                                                        className="sr-only"
-                                                    />
-                                                    <Icon className={`mr-2 h-4 w-4 shrink-0 ${newExpense.paymentType === value ? "text-emerald-600" : "text-slate-400"}`} />
-                                                    <span className="text-xs font-semibold truncate">{label}</span>
-                                                </label>
-                                            ))}
+                                                    <ArrowDownRight className="h-4 w-4 stroke-[3] shrink-0" />
+                                                    <span>Debit (Expense)</span>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setNewExpense((prev) => ({ ...prev, transaction_type: "CREDIT" }))}
+                                                    className={`flex items-center justify-center space-x-2 rounded-2xl border border-transparent py-2.5 px-3 text-xs font-extrabold transition-all cursor-pointer ${
+                                                        newExpense.transaction_type === "CREDIT"
+                                                            ? "bg-emerald-500 text-white shadow-sm"
+                                                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                                    }`}>
+                                                    <ArrowUpRight className="h-4 w-4 stroke-[3] shrink-0" />
+                                                    <span>Credit (Income)</span>
+                                                </button>
+                                            </div>
                                         </div>
-                                        {formErrors.paymentType && <p className="mt-1 text-xs font-semibold text-rose-600">{formErrors.paymentType}</p>}
+
+                                        {/* Date Selector */}
+                                        <div>
+                                            <label htmlFor="add-expense-date" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                                Date
+                                            </label>
+                                            <div className="relative">
+                                                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                                                    <CalendarIcon className="h-4 w-4 text-slate-400" />
+                                                </div>
+                                                <input
+                                                    id="add-expense-date"
+                                                    type="date"
+                                                    name="date"
+                                                    value={newExpense.date}
+                                                    onChange={handleInputChange}
+                                                    className="block w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Amount Input with Quick Presets */}
+                                        <div>
+                                            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                                                <label htmlFor="add-expense-amount" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                                    Amount (₹) *
+                                                </label>
+                                                <div className="flex items-center gap-1 flex-wrap">
+                                                    {[100, 500, 1000, 2000].map((preset) => (
+                                                        <button
+                                                            key={preset}
+                                                            type="button"
+                                                            onClick={() => handleQuickAmount(preset)}
+                                                            className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-all active:scale-95 cursor-pointer">
+                                                            +₹{preset}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <div className="relative">
+                                                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                                                    <span className="text-lg font-black text-emerald-600">₹</span>
+                                                </div>
+                                                <input
+                                                    ref={amountInputRef}
+                                                    id="add-expense-amount"
+                                                    type="number"
+                                                    inputMode="decimal"
+                                                    min="0"
+                                                    step="0.01"
+                                                    name="amount"
+                                                    value={newExpense.amount}
+                                                    onChange={handleInputChange}
+                                                    placeholder="0.00"
+                                                    className={`block w-full rounded-2xl border py-2.5 pl-9 pr-4 text-lg font-extrabold transition-all focus:outline-none ${
+                                                        formErrors.amount
+                                                            ? "border-rose-300 bg-rose-50 text-rose-900 focus:ring-2 focus:ring-rose-500/20"
+                                                            : "border-slate-200 bg-slate-50 text-slate-900 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                                                    }`}
+                                                />
+                                            </div>
+                                            {formErrors.amount && <p className="mt-1 text-xs font-semibold text-rose-600">{formErrors.amount}</p>}
+                                        </div>
+
+                                        {/* Description Input */}
+                                        <div>
+                                            <div className="flex items-center mb-1.5 md:min-h-[22px]">
+                                                <label htmlFor="add-expense-description" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                                    Description *
+                                                </label>
+                                            </div>
+                                            <div className="relative">
+                                                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                                                    <FileText className="h-4 w-4 text-slate-400" />
+                                                </div>
+                                                <input
+                                                    id="add-expense-description"
+                                                    type="text"
+                                                    name="description"
+                                                    value={newExpense.description}
+                                                    onChange={handleInputChange}
+                                                    placeholder="What is this transaction for?"
+                                                    className={`block w-full rounded-2xl border py-2.5 md:min-h-[50px] pl-10 pr-4 text-sm font-medium transition-all focus:outline-none ${
+                                                        formErrors.description
+                                                            ? "border-rose-300 bg-rose-50 text-rose-900 focus:ring-2 focus:ring-rose-500/20"
+                                                            : "border-slate-200 bg-slate-50 text-slate-800 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                                                    }`}
+                                                />
+                                            </div>
+                                            {formErrors.description && <p className="mt-1 text-xs font-semibold text-rose-600">{formErrors.description}</p>}
+                                        </div>
+
+                                        {/* Category Visual Grid Selector */}
+                                        <div className="md:col-span-2">
+                                            <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                                Category *
+                                            </span>
+                                            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                                                {orderedCategories.map((cat) => {
+                                                    const CatIcon = cat.icon;
+                                                    return (
+                                                        <button
+                                                            key={cat.label}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setNewExpense((prev) => ({ ...prev, category: cat.label }));
+                                                                if (formErrors.category) {
+                                                                    setFormErrors((prev) => ({ ...prev, category: undefined }));
+                                                                }
+                                                            }}
+                                                            className={`flex flex-col items-center justify-center p-2 md:py-2 md:px-1.5 rounded-2xl border transition-all active:scale-95 cursor-pointer ${
+                                                                newExpense.category === cat.label
+                                                                    ? "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold shadow-sm"
+                                                                    : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                                                            }`}>
+                                                            <CatIcon className="h-4 w-4 shrink-0" />
+                                                            <span className="text-[11px] font-semibold mt-1 truncate max-w-full">{cat.label}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            {formErrors.category && <p className="mt-1 text-xs font-semibold text-rose-600">{formErrors.category}</p>}
+                                        </div>
+
+                                        {/* Payment Method Selector */}
+                                        <div className="md:col-span-2">
+                                            <span id="payment-method-label" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                                Payment Method *
+                                            </span>
+                                            <div role="radiogroup" aria-labelledby="payment-method-label" className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                                                {paymentModes.map(({ value, label, icon: Icon }) => {
+                                                    const isSelected = newExpense.paymentType === value;
+                                                    return (
+                                                        <button
+                                                            key={value}
+                                                            type="button"
+                                                            role="radio"
+                                                            aria-checked={isSelected}
+                                                            onClick={() => {
+                                                                setNewExpense((prev) => ({ ...prev, paymentType: value }));
+                                                                if (formErrors.paymentType) {
+                                                                    setFormErrors((prev) => ({ ...prev, paymentType: undefined }));
+                                                                }
+                                                            }}
+                                                            className={`flex w-full cursor-pointer items-center justify-start rounded-2xl border-2 px-3.5 py-2.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30 ${
+                                                                isSelected
+                                                                    ? "border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm"
+                                                                    : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                                                            }`}>
+                                                            <Icon className={`mr-2 h-4 w-4 shrink-0 ${isSelected ? "text-emerald-600" : "text-slate-400"}`} />
+                                                            <span className="text-xs font-semibold truncate">{label}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            {formErrors.paymentType && <p className="mt-1 text-xs font-semibold text-rose-600">{formErrors.paymentType}</p>}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Action Buttons */}
-                            <div className="p-4 sm:px-6 border-t border-slate-100 bg-slate-50 flex gap-3 shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={handleAddExpense}
-                                    disabled={loading === "post"}
-                                    className="flex-1 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-98 transition-all disabled:opacity-50 cursor-pointer">
-                                    {loading === "post" ? "Adding..." : "Add Transaction"}
-                                </button>
+                                {/* Action Buttons */}
+                                <div className="p-4 sm:px-6 border-t border-slate-100 bg-slate-50 flex gap-3 shrink-0">
+                                    <button
+                                        type="submit"
+                                        disabled={loading === "add"}
+                                        className="flex-1 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer">
+                                        {loading === "add" ? "Adding..." : "Add Transaction"}
+                                    </button>
 
-                                <button
-                                    type="button"
-                                    onClick={handleAddMoreExpense}
-                                    disabled={loading === "post"}
-                                    className="rounded-2xl border border-emerald-600 px-4 py-3 text-sm font-bold text-emerald-600 hover:bg-emerald-50 transition-all active:scale-98 disabled:opacity-50 cursor-pointer">
-                                    Save &amp; Add More
-                                </button>
-                            </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleAddMoreExpense}
+                                        disabled={loading === "add"}
+                                        className="rounded-2xl border border-emerald-600 px-4 py-3 text-sm font-bold text-emerald-600 hover:bg-emerald-50 transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer">
+                                        {loading === "add" ? "Saving..." : "Save & Add More"}
+                                    </button>
+                                </div>
+                            </form>
                         </div>
                     </div>,
                     document.body

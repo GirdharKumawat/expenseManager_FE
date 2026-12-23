@@ -116,7 +116,7 @@ const ExpenseCard = ({ expense, onDelete }) => {
                                     modeObj?.color ? modeObj.color.split(" ")[0] : "text-emerald-600"
                                 }`}
                             />
-                            <span>{paymentType}</span>
+                            <span>{modeObj?.label || paymentType}</span>
                         </div>
                     </div>
                 </div>

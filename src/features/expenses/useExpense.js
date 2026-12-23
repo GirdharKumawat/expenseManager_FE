@@ -83,13 +83,16 @@ const useExpense = () => {
                 });
                 dispatch(addExpense(data.data));
                 await refreshActiveMonthlySummary();
+                return true;
             }
+            return false;
         } catch (error) {
             // 401 errors are now handled automatically by axios interceptor
             toast.error("An error occurred while adding the expense", {
                 duration: 3000,
                 position: "top-center"
             });
+            return false;
         } finally {
             dispatch(setLoading(""));
         }

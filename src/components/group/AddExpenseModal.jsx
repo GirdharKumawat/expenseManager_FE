@@ -1,9 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit }) => {
     const [splitMode, setSplitMode] = useState("equal");
     const [manualSplits, setManualSplits] = useState({});
+    const titleInputRef = useRef(null);
+
+    // Lock body scroll, autofocus title, and close on Escape
+    useEffect(() => {
+        document.body.style.overflow = "hidden";
+        const focusTimer = setTimeout(() => titleInputRef.current?.focus(), 60);
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") onClose();
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            clearTimeout(focusTimer);
+            window.removeEventListener("keydown", handleKeyDown);
+            document.body.style.overflow = "unset";
+        };
+    }, [onClose]);
 
     const validateForm = () => {
         if (!expenseData.title || !expenseData.amount || !expenseData.paidBy) {
@@ -38,6 +54,24 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
             ...prev,
             [memberId]: amount
         }));
+    };
+
+    // Fill manual split inputs evenly using integer paise so the total matches exactly
+    const handleSplitEvenly = () => {
+        const totalPaise = Math.round((parseFloat(expenseData.amount) || 0) * 100);
+        const members = group.membersList || [];
+        if (totalPaise <= 0 || members.length === 0) {
+            toast.error("Enter a valid expense amount first");
+            return;
+        }
+        const basePaise = Math.floor(totalPaise / members.length);
+        const remainder = totalPaise - basePaise * members.length;
+        const nextSplits = {};
+        members.forEach((member, idx) => {
+            const sharePaise = basePaise + (idx < remainder ? 1 : 0);
+            nextSplits[member.id] = (sharePaise / 100).toFixed(2);
+        });
+        setManualSplits(nextSplits);
     };
     
     const handleSubmit = (e) => {
@@ -79,15 +113,22 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                 group: prev.group, // Preserve the group ID
                 title: "",
                 amount: "",
-                paidBy:-1,
+                paidBy: "",
                 note: "",
                 shares: []
             }));
         }
     }, [expenseData]);
     return (
-        <div role="dialog" aria-modal="true" aria-labelledby="add-group-expense-title" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black bg-opacity-50 p-0 sm:p-4">
-            <div className="w-full max-w-md sm:max-w-lg max-h-[92vh] sm:max-h-[95vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-xl flex flex-col overflow-hidden">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-group-expense-title"
+            onClick={onClose}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black bg-opacity-50 p-0 sm:p-4">
+            <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md sm:max-w-lg max-h-[92vh] sm:max-h-[95vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-xl flex flex-col overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-3.5 sm:p-6 sm:pb-4 border-b border-gray-200 shrink-0">
                     <h2 id="add-group-expense-title" className="text-lg sm:text-xl font-bold text-slate-800">Add Expense</h2>
                     <button type="button" aria-label="Close modal" onClick={onClose} className="rounded-full p-2 hover:bg-gray-100">
@@ -103,6 +144,7 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                             Title *
                         </label>
                         <input
+                            ref={titleInputRef}
                             required
                             type="text"
                             value={expenseData.title}
@@ -136,6 +178,9 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                             <input
                                 required
                                 type="number"
+                                inputMode="decimal"
+                                min="0"
+                                step="0.01"
                                 value={expenseData.amount}
                                 onChange={(e) =>
                                     setExpenseData({ ...expenseData, amount: e.target.value })
@@ -190,9 +235,17 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                     {/* Manual Split Section */}
                     {splitMode === "manual" && (
                         <div className="space-y-3">
-                            <label className="mb-1 block text-sm font-medium text-slate-700">
-                                Manual Split Distribution
-                            </label>
+                            <div className="flex items-center justify-between gap-2">
+                                <label className="block text-sm font-medium text-slate-700">
+                                    Manual Split Distribution
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={handleSplitEvenly}
+                                    className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer">
+                                    Split evenly
+                                </button>
+                            </div>
                             
                             <div className="rounded-lg border border-gray-200 p-3 space-y-3">
                                 {group.membersList.map((member) => (
@@ -204,6 +257,7 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                                             <span className="text-sm text-slate-500">₹</span>
                                             <input
                                                 type="number"
+                                                inputMode="decimal"
                                                 min="0"
                                                 step="0.01"
                                                 value={manualSplits[member.id] || ''}
