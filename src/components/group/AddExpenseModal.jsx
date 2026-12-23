@@ -87,16 +87,16 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
     }, [expenseData]);
     return (
         <div role="dialog" aria-modal="true" aria-labelledby="add-group-expense-title" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black bg-opacity-50 p-0 sm:p-4">
-            <div className="w-full max-w-md max-h-[92vh] sm:max-h-[90vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-xl flex flex-col">
-                <div className="flex items-center justify-between px-4 py-3.5 sm:p-6 sm:pb-4 border-b border-gray-200">
+            <div className="w-full max-w-md sm:max-w-lg max-h-[92vh] sm:max-h-[95vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-xl flex flex-col overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3.5 sm:p-6 sm:pb-4 border-b border-gray-200 shrink-0">
                     <h2 id="add-group-expense-title" className="text-lg sm:text-xl font-bold text-slate-800">Add Expense</h2>
                     <button type="button" aria-label="Close modal" onClick={onClose} className="rounded-full p-2 hover:bg-gray-100">
                         <X className="h-5 w-5" />
                     </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto">
-                    <form id="expense-form" onSubmit={handleSubmit} className="p-6 pt-4 space-y-4">
+                <div className="flex-1 overflow-y-auto min-h-0">
+                    <form id="expense-form" onSubmit={handleSubmit} className="p-5 sm:p-6 pt-4 space-y-4 sm:space-y-3.5">
                     <div>
                         
                         <label className="mb-1 block text-sm font-medium text-slate-700">
@@ -109,7 +109,7 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                             onChange={(e) =>
                                 setExpenseData({ ...expenseData, title: e.target.value })
                             }
-                            className="w-full rounded-lg border border-gray-300 p-3 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                            className="w-full rounded-lg border border-gray-300 p-3 sm:p-2.5 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                             placeholder="Enter expense title"
                         />
                     </div>
@@ -123,46 +123,48 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                             onChange={(e) =>
                                 setExpenseData({ ...expenseData, note: e.target.value })
                             }
-                            className="w-full rounded-lg border border-gray-300 p-3 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                            className="w-full rounded-lg border border-gray-300 p-3 sm:p-2.5 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                             placeholder="Enter expense Note"
                         />
                     </div>
 
-                    <div>
-                        <label className="mb-1 block text-sm font-medium text-slate-700">
-                            Amount *
-                        </label>
-                        <input
-                            required
-                            type="number"
-                            value={expenseData.amount}
-                            onChange={(e) =>
-                                setExpenseData({ ...expenseData, amount: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-gray-300 p-3 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
-                            placeholder="Enter amount"
-                        />
-                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700">
+                                Amount *
+                            </label>
+                            <input
+                                required
+                                type="number"
+                                value={expenseData.amount}
+                                onChange={(e) =>
+                                    setExpenseData({ ...expenseData, amount: e.target.value })
+                                }
+                                className="w-full rounded-lg border border-gray-300 p-3 sm:p-2.5 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                placeholder="Enter amount"
+                            />
+                        </div>
 
-                    <div>
-                        <label className="mb-1 block text-sm font-medium text-slate-700">
-                            Paid By *
-                        </label>
-                        <select required
-                            value={expenseData.paidBy}
-                            onChange={(e) =>
-                                setExpenseData({ ...expenseData, paidBy: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-gray-300 p-3 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500">
-                            
-                            <option value="">Select a member</option>
-                            
-                            {group.membersList.map((member, index) => (
-                                <option key={index} value={member.id}>
-                                    {member.name}
-                                </option>
-                            ))}
-                        </select>
+                        <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700">
+                                Paid By *
+                            </label>
+                            <select required
+                                value={expenseData.paidBy}
+                                onChange={(e) =>
+                                    setExpenseData({ ...expenseData, paidBy: e.target.value })
+                                }
+                                className="w-full rounded-lg border border-gray-300 p-3 sm:p-2.5 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                
+                                <option value="">Select a member</option>
+                                
+                                {group.membersList.map((member, index) => (
+                                    <option key={index} value={member.id}>
+                                        {member.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
 
                     <div>
@@ -250,7 +252,7 @@ const AddExpenseModal = ({ expenseData, setExpenseData, onClose, group, onSubmit
                 </div>
 
                 {/* Fixed Footer with Buttons */}
-                <div className="border-t border-gray-200 p-6 pt-4">
+                <div className="border-t border-gray-200 p-5 sm:p-6 pt-4 shrink-0">
                     <div className="flex space-x-3">
                         <button
                             type="button"
